@@ -14,3 +14,13 @@ html[data-theme] .small-button[aria-pressed="true"]{background:var(--selected);b
 /* Survey modes keep a precise cursor even above object shapes and handles. */
 #map.survey-targeting,#map.survey-targeting *{cursor:crosshair}
 #map.survey-targeting.dragging,#map.survey-targeting.dragging *{cursor:grabbing}
+.icon-badge svg{display:block;color:var(--color);width:20px;height:20px}.icon-picker{width:100%;border:1px solid var(--control-border);border-radius:7px;background:var(--control);font-size:12px}.icon-picker summary{display:flex;align-items:center;gap:9px;padding:10px;cursor:pointer;color:var(--ink)}.icon-picker summary svg{flex-shrink:0}.icon-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:300px;overflow:auto;padding:8px}.icon-choice{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;cursor:pointer}.icon-choice svg{flex-shrink:0}.icon-choice[aria-pressed=true]{background:var(--selected);border-color:var(--teal);outline:1px solid var(--teal)}.icon-choice:focus-visible{outline:2px solid var(--teal)}
+
+/* One continuous drawing surface, including the area beyond the SVG page. */
+:root{--plan-surface:var(--paper);--map-bg:var(--plan-surface)}
+html[data-theme]{--map-bg:var(--plan-surface)}
+html[data-plan=dark],html[data-plan=auto][data-theme=midnight]{--plan-surface:#273645}
+html[data-plan=auto][data-theme=black]{--plan-surface:#1b1b1b}
+html[data-plan=light]{--plan-surface:#fff}
+html[data-theme] .map-viewport{background-color:var(--plan-surface);background-image:none}
+html[data-theme] #plan-paper{fill:var(--plan-surface)}

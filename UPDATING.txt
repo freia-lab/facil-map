@@ -1,35 +1,241 @@
-UPDATING TO PROTOTYPE 0.4
+UPDATING TO VERSION 0.13.0
 
-1. Stop the old app with Ctrl+C.
-2. Back up the COMPLETE data folder, including images.
+1. Stop the running app.
+2. Back up the COMPLETE data folder (database and images).
 3. Extract the new ZIP to a separate folder.
 4. Copy the old data folder into the new freia-map folder.
-5. Start using start-windows.bat, or your Linux virtual environment and start.sh.
-6. Open the app and press Ctrl+F5.
+5. Start the app using your usual launcher/virtual environment.
+6. Refresh the browser with Ctrl+F5.
 
-Existing records, floors, accounts, passwords, photo files, layers and object
-revision numbers are retained. On first start an automatic pre-v0.4 SQLite
-snapshot is created in data/. No metric scale is assumed. Existing objects
-keep their plan-pixel coordinates; there is no geometry conversion.
+The account migration preserves existing usernames, password hashes and roles.
+A pre-v0.7 SQLite snapshot is made before migrating an existing account database.
+New account flags and a separate account audit table are added automatically.
+Existing users are active and are not forced to change their current passwords.
+Objects, photos, documents, plans, calibration and revision histories are retained.
 
-Existing accounts remain editors. To enable Map setup for an existing account,
-run on the server (activate your Python virtual environment first if using one):
+If you already designated an administrator for Map setup, use that account.
+Otherwise designate one on the server using your usual database path:
+  python server.py --data /path/to/freia.sqlite3 --set-role YOUR_USERNAME --role admin
+Omit --data for the default data/freia.sqlite3. Use python3 on Linux if appropriate.
+The user must sign in again. Account → Manage users then handles routine changes.
+There is no automatic promotion of an existing account.
 
-  python server.py --set-role YOUR_USERNAME --role admin
+Command-line --create-user still provides password recovery. It reactivates an
+existing account and preserves its administrator role. Account changes revoke
+that user's open sessions; save drafts before switching accounts.
+Keep HTTPS configured for shared access; this package does not configure TLS.
 
-Use python3 if that is your Python command. Sign in again after assigning the
-role. For a new account, create it first using --create-user YOUR_USERNAME.
-Local demo mode permits any signed-in demo name to use setup; it cannot be
-used for shared network hosting.
+Settings now contains theme/plan treatment and plan/object line thickness.
+Existing browser preferences carry over. Grid and status bars follow the app
+colours independently of the plan colours. Grid lines are dotted and continue
+between labels; cursor coordinates pair px and m per axis.
 
-New controls: 2 m grid, Measure, Map setup (administrators), cursor X/Y status,
-Advanced position/geometry in object editing, and Duplicate object in viewing.
-The scale bar and metric tools activate after an administrator calibrates.
+Read README.md for all new controls, file limits and recovery instructions.
 
-Map setup supports named references, safe SVG replacement upload, alignment
-preview, and setup revision rollback. Both floors share scale and coordinates.
-Uploaded SVGs and setup history are compressed inside the database and included
-in database snapshots; photos still use the separate shared image pool.
+0.7 → 0.7.1 is a display-only grid correction and needs no database migration.
+Hard-refresh each browser after restarting to load the corrected controller.
 
-Read README.md for complete setup, SVG export restrictions and backup recovery.
-Do not run old and new versions against the same database at once.
+0.8 adds optional floor assignments to line geometry. Existing single-floor
+objects, coordinates and histories need no bulk migration. CSV exports now
+include optional segment_floors. See README.md and examples/multi-floor-lines.csv.
+Refresh ALL browser clients after upgrading the server before editing multi-floor
+lines. Older releases do not understand segment floor assignments, so keep a
+complete backup before attempting any downgrade.
+
+
+VERSION 0.8.1 — MAP CONTROLS AND CHANGELOG
+The current-floor button switches directly to the other floor while retaining
+zoom and position. Map setup sits beside it and remains administrator-only.
+Normal draft-change checks and multi-floor line continuation remain in effect.
+The Symbols button beside Labels switches between the existing icon markers and
+compact coloured dots. It is remembered in this browser and does not change
+stored icons, layers, object data or exports. Dot markers retain a 32 px hit area.
+Click the version number at the top to open release history; Escape or the close
+button dismisses it. This release requires no database migration. Restart and
+hard-refresh the browser after updating as usual.
+
+
+VERSION 0.9 — PRIVATE OBJECTS
+Stop the server, back up the complete data folder, extract to a new folder,
+copy over your data folder, start using your usual command, then Ctrl+F5 in ALL
+browsers. Older browser controllers must not be used with this server update.
+The database migrates automatically and creates map.pre-v0.9.sqlite3 (with your
+database's basename) once before migration. Existing objects and previous asset
+URLs stay shared. IDs, geometry, layers, object versions, users, passwords and
+existing history are retained. Keep a complete backup before any downgrade.
+
+Private objects require --auth accounts. Demo display names cannot create or
+access private objects. Save privately is the default for new objects and
+copies in accounts mode. Use My private objects to publish selected saved
+objects permanently. Existing shared objects cannot be made private. CSV adds
+optional visibility; omitted visibility preserves old objects and defaults new
+imports to shared. Review visibility in the import preview.
+
+The normal backup script includes all private data and access rules. Full server
+backups and migration snapshots must remain restricted to server operators.
+Use app exports to obtain just the records accessible to the current viewer.
+The app's administrator role does not grant access to others' private records.
+
+
+VERSION 0.9.1
+Delete is right-aligned beside Save and Cancel. Hold Delete for 1.5 seconds
+(mouse/touch or Space/Enter), then confirm in the existing dialog. Releasing
+early, leaving the button, or losing focus resets the progress.
+Unsaved duplicates support direct dragging and Advanced coordinate edits; either
+operation finishes initial placement mode. The original object is unchanged.
+No database migration. Preserve data, restart and Ctrl+F5 after upgrading.
+
+
+## Version 0.10 — Selection, printing, sublayers and Trash
+
+Select mode lets clicks toggle membership and drags select intersecting objects.
+Ctrl-click (Command-click on macOS) adds/removes objects; Shift-drag temporarily
+box-selects. Ctrl-drag adds to the set. Click normally to return to a single
+object. Escape clears a selection outside text fields/dialogs. Floor switches
+preserve selection; layer, privacy or search filters prune hidden records.
+The selection toolbar shows total and per-floor counts (a route is one object).
+Starting an object edit clears the batch selection. Save/cancel unfinished edits
+before selecting other records. Box selection uses displayed shapes, including
+visible dashed route portions; rounded slot boundaries use a sampled outline.
+
+Selection toolbar → Export offers selected CSV or JSON. CSV retains visibility,
+coordinates and layer paths; JSON includes only selected records and their
+accessible histories/asset metadata. Files themselves are not included.
+
+Hold Delete for ONE SECOND (button or keyboard), then confirm. The keyboard
+shortcut works on a selected object, saved object draft, or multiple selection;
+it is ignored in text fields, contenteditable elements and dialogs. Release early,
+leave the button or switch focus/window to cancel. Keyboard auto-repeat does not
+restart or repeat deletion. Bulk delete checks all versions in one transaction;
+if any record changed, nothing is deleted. Records remain recoverable in Trash.
+
+Print opens a preview with visible/search-matching objects on the current floor,
+selected objects plus a numbered index, or one sheet per selected object.
+Cross-floor selections create separate floor maps; multi-floor object sheets
+show both floors. Choose whole-floor/current-view/fit-to-objects bounds, labels,
+grid lines, scale bar, properties, photos and document names. The print theme is
+light regardless of display theme. Paper size/orientation and Save as PDF are
+chosen in the browser print dialog. Scale bars reflect calibration; maps fit to
+paper and are not a guaranteed fixed reproduction ratio. Long properties/photos
+may continue onto more pages. A changed object requires refresh/review before
+printing. No server PDF generator or new runtime dependency is introduced.
+
+Manage layers → Add/Edit → Parent layer builds a tree. Each object belongs directly
+to one layer and indirectly to its ancestors. Parent visibility toggles its branch;
+partial visibility is shown with an indeterminate checkbox. Expand/collapse is
+independent of visibility. Colour/icon inheritance can be enabled or overridden;
+new sublayers default to inheritance. Full paths appear in object pickers and CSV.
+Layer names remain unique across the tree. Cycles are rejected. When deleting a
+parent, its direct records and child layers move to the chosen destination; a
+descendant cannot be that destination. Move children first for another arrangement.
+Existing layers remain top-level until explicitly reorganised. No bulk data rewrite.
+
+Trash lists all accessible deleted objects, newest first, with 50 rows per page.
+Search/filter by name/content, floor, layer, deleting user and date. Select all
+matching spans all pages. Restore selected checks the whole batch and keeps IDs,
+properties, visibility and attachment references. Removed original layers follow
+their configured successor. Private objects remain owner-only, including Trash.
+There is no automatic permanent erasure and no Empty Trash action. Full server
+backups retain all deleted/private records and layer definitions.
+
+Upgrade with the usual complete data backup, server restart and Ctrl+F5 in ALL
+browsers. No database schema migration is needed; parent/inheritance metadata is
+stored with layer revisions. Preserve a complete backup before any downgrade.
+HTTPS is intentionally unchanged pending discussion with IT.
+
+
+VERSION 0.10.1 — INTERFACE REFINEMENTS
+Selected objects now use the same icon/title/metadata cards as search results.
+Export action buttons and Trash selection/page controls have consistent spacing.
+Print selectors have label spacing and suppress pointer-only focus highlights;
+keyboard focus indicators remain. Unsupported checkboxes are disabled and greyed
+out without losing their saved choices: index mode uses fixed number labels,
+map/index modes omit per-object properties/photos/attachment names. Grid and
+scale options require calibration.
+Map and printed scale bars prefer 5 m, 2 m and 1 m. At very close zoom, smaller
+1/2/5-series steps prevent a scale bar from overflowing. Calibration and map
+coordinates do not change.
+Layer management opens with top-level layers only. Expand a row to reveal its
+children. Counts include descendants; Add child presets that row as parent and
+enables inheritance. Existing layer permissions and reassignment rules remain.
+Trash's Deleted by selector sorts usernames alphabetically and includes inactive
+accounts for signed-in accounts-mode viewers, plus accessible historical deleting
+names. Anonymous/demo viewers only receive names from accessible deleted records;
+private record contents and account administration fields are not exposed.
+Object editors no longer focus Name automatically. Layer editors retain their
+existing keyboard behaviour. No database migration or new runtime dependency.
+Upgrade as usual: preserve data, restart and Ctrl+F5 in all browsers.
+
+VERSION 0.11 MIGRATION
+- Take a full backup before first startup, including the images directory.
+- Existing accounts receive stable internal IDs. Existing ownership is preserved.
+- Old verification statuses become unassigned operational statuses; original
+  historical revisions remain intact. Migrated live records get a new revision,
+  so clients holding an old version cannot silently overwrite the migration.
+- A one-time pre-v0.11 SQLite snapshot is kept beside the live database. This
+  database snapshot alone does not replace a complete backup of image files.
+- Restart the Python process after replacing application files. Existing server
+  sessions are lost on restart; users sign in again.
+- Users upgrading from an earlier release must refresh once manually. From
+  v0.11 onward, an update banner will announce subsequent deployed versions.
+- Keep the bundled status values when editing CSVs: blank, working, warning,
+  out-of-order. Legacy verification values are accepted as unassigned.
+- Permanent account removal acts on the live app. Retained backups still follow
+  your separate backup retention policy.
+
+VERSION 0.11.1
+No additional database migration. Stop the app, back up the complete data folder,
+replace application files and restart. Existing v0.11 browsers should announce
+the update; finish/cancel edits before using Refresh now.
+
+VERSION 0.12
+Back up the complete data folder. Stop the server, replace application files,
+restart, and refresh browsers (v0.11+ pages announce the changed version).
+No new schema migration. Old records have Permission required off by default.
+CSV adds permission_required=true/false; omitted columns retain current values.
+The coordinate frame is unchanged but placements can extend into a larger margin.
+Rolling back to older app code will restore its narrower placement validation.
+
+
+v0.13.0 (2026-11-24)
+- Stop the app and replace application files; retain the existing data directory.
+- No geometry migration: the grid anchor now offsets displayed/entered cursor
+  and vertex positions only. CSV/JSON still use the fixed plan frame.
+- Normal startup enables hourly backups beside the active database in Backup/.
+  Allow disk space and write permission for three daily databases and the shared
+  photo pool. Do not place manual backups in this reserved automatic folder.
+- Daily retention is today + previous two calendar dates, in server local time.
+  Offline days have no snapshot. Admin Settings shows last success/error.
+- Restore using scripts/restore.py with the daily snapshot and adjacent images/.
+  Stop the server before restoration; preserve an independent IT backup too.
+- Restart and refresh browsers (Ctrl+F5). Older clients remain compatible with
+  fixed stored coordinates and permission_required field names.
+
+
+v0.13.1 (2026-11-25)
+- Fix automatic backups after copying a database without its images folder.
+- No live database migration or reference removal. Copy the source instance's
+  images folder alongside the database to recover the missing originals.
+- Incomplete snapshots are saved separately and flagged in administrator Settings.
+  Existing complete snapshots are protected, so backup counts may temporarily
+  exceed three until the next complete backup succeeds.
+- Manual backup/restore scripts expose --allow-missing-photos for explicit
+  incomplete snapshots. It does not skip unexpected corruption or lost pool files.
+- Stop the app, replace application files while preserving data, restart, then
+  refresh browsers. Hourly backups resume automatically.
+
+
+v0.13.2 (2026-11-25)
+- Updated the access badge, compact photo gallery, fixed-centre grid labels,
+  scrolling dialog layouts and user-focused changelog.
+- No data migration. Default and uploaded plan orientation/registration remain
+  unchanged; the low-priority default rotation is deferred to protect alignment.
+- Stop the app, replace application files while retaining data, restart and
+  refresh browsers. Existing appearance preferences remain in the browser.
+
+
+v0.13.3 (2026-11-25)
+- Updated the restriction badge, full-width main photo, fitting photo viewer with
+  side arrows/header counter, and more compact dialog headers.
+- No data migration or plan/coordinate changes. Stop the app, replace code while
+  preserving data, restart and refresh the browser.

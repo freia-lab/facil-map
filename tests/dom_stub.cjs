@@ -2,18 +2,23 @@
 const vm=require('node:vm');
 function environment(){
  const ids=new Map(),frames=[],stored=new Map();let created=0,doc;
- function match(node,selector){if(selector.startsWith('#'))return node.attrs.id===selector.slice(1);if(selector.startsWith('.'))return String(node.className||node.attrs.class||'').split(/\s+/).includes(selector.slice(1));const m=/^(\w+)(?:\[(\w+)=["']?([^"'\]]+)["']?\])?$/.exec(selector);return m&&node.tagName===m[1].toLowerCase()&&(!m[2]||node.attrs[m[2]]===m[3]);}
+ function match(node,selector){const attr=/^\[([\w-]+)\]$/.exec(selector);if(attr)return node.attrs[attr[1]]!==undefined;if(selector.startsWith('#'))return node.attrs.id===selector.slice(1);if(selector.startsWith('.'))return String(node.className||node.attrs.class||'').split(/\s+/).includes(selector.slice(1));const m=/^(\w+)(?:\[(\w+)=["']?([^"'\]]+)["']?\])?$/.exec(selector);return m&&node.tagName===m[1].toLowerCase()&&(!m[2]||node.attrs[m[2]]===m[3]);}
  class Node {
-  constructor(tag='div'){created++;this.tagName=tag.toLowerCase();this.children=[];this.attrs={};this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.value='';this.hidden=false;this.open=false;this.disabled=false;this.isConnected=true;this.className='';this.classList={toggle:(n,on)=>{const set=new Set(this.className.split(/\s+/).filter(Boolean));if(on??!set.has(n))set.add(n);else set.delete(n);this.className=[...set].join(' ');},add:n=>this.classList.toggle(n,true),remove:n=>this.classList.toggle(n,false)};}
-  setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')ids.set(v,this);if(k==='value')this.value=String(v);if(k==='class')this.className=String(v);if(k==='disabled')this.disabled=true;}
+  constructor(tag='div'){created++;this.tagName=tag.toLowerCase();this.children=[];this.attrs={};this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.value='';this.hidden=false;this.open=false;this.disabled=false;this.isConnected=true;this.className='';this.classList={toggle:(n,on)=>{const set=new Set(this.className.split(/\s+/).filter(Boolean));if(on??!set.has(n))set.add(n);else set.delete(n);this.className=[...set].join(' ');},contains:n=>this.className.split(/\s+/).includes(n),add:n=>this.classList.toggle(n,true),remove:n=>this.classList.toggle(n,false)};}
+  setAttribute(k,v){this.attrs[k]=String(v);if(k.startsWith('data-'))this.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(v);if(k==='id')ids.set(v,this);if(k==='value')this.value=String(v);if(k==='class')this.className=String(v);if(k==='disabled')this.disabled=true;if(k==='hidden')this.hidden=true;}
   getAttribute(k){return this.attrs[k]??null;}
   addEventListener(k,fn){this['on'+k]=fn;}
   append(...nodes){for(const node of nodes){const child=node instanceof Node?node:Object.assign(new Node('#text'),{textContent:String(node)});if(child.parentNode){const a=child.parentNode.children;a.splice(a.indexOf(child),1);}this.children.push(child);child.parentNode=this;}}
+  insertBefore(child,before){this.append(child);this.children.splice(this.children.indexOf(child),1);this.children.splice(this.children.indexOf(before),0,child);return child;}
   prepend(...nodes){for(const child of [...nodes].reverse()){this.append(child);this.children.splice(this.children.indexOf(child),1);this.children.unshift(child);}}
-  replaceChildren(...nodes){for(const child of this.children)child.remove();this.children=[];this.append(...nodes);}
+  replaceChildren(...nodes){for(const child of [...this.children])child.remove();this.children=[];this.append(...nodes);}
   remove(){if(this.parentNode){const a=this.parentNode.children;a.splice(a.indexOf(this),1);this.parentNode=null;}if(this.attrs.id&&ids.get(this.attrs.id)===this)ids.delete(this.attrs.id);this.isConnected=false;}
   querySelectorAll(selector){const selectors=selector.split(',').map(s=>s.trim()),out=[];function walk(n){for(const c of n.children){if(selectors.some(s=>match(c,s)))out.push(c);walk(c);}}walk(this);return out;}
   querySelector(s){return this.querySelectorAll(s)[0]||null;}
+  get id(){return this.attrs.id||'';}
+  set id(value){this.setAttribute('id',value);}
+  get childNodes(){return this.children;}
+  get firstChild(){return this.children[0]||null;}
   focus(){doc.activeElement=this;}
   showModal(){this.open=true;}
   close(){this.open=false;}

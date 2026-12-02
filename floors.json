@@ -1,4 +1,36 @@
 [
-  {"id":"ground","name":"Ground floor","width":1440,"height":720,"plan_url":"/assets/plan.svg"},
-  {"id":"upper","name":"Upper floor","width":1440,"height":720,"plan_url":"/assets/plan.svg"}
+  {
+    "id": "ground",
+    "name": "Ground Floor",
+    "width": 1440,
+    "height": 720,
+    "plan_url": "/assets/ground.svg",
+    "image_width": 1179.9999,
+    "image_height": 440.00002,
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ]
+  },
+  {
+    "id": "upper",
+    "name": "Upper Floor",
+    "width": 1440,
+    "height": 720,
+    "plan_url": "/assets/upper.svg",
+    "image_width": 1180.0,
+    "image_height": 440.00001,
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      15,
+      0
+    ]
+  }
 ]

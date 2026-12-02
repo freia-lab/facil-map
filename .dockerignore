@@ -1,0 +1,7 @@
+plans
+qa
+tests
+data
+backups
+__pycache__
+*.zip

@@ -1,0 +1,212 @@
+[
+  {
+    "version": "0.13.3",
+    "date": "2026-11-25",
+    "changes": [
+      "Replaced the access-restriction hand with the P001 general prohibition symbol.",
+      "The main identification photo now fills the thumbnail row width.",
+      "Photo viewing fits the window, with side arrows and a photo counter in the header.",
+      "Reduced dialog header height while keeping close buttons easy to reach."
+    ]
+  },
+  {
+    "version": "0.13.2",
+    "date": "2026-11-25",
+    "changes": [
+      "Updated the access-restriction badge with a clear white hand on black.",
+      "Made photo thumbnails more compact, with four per row when viewing objects.",
+      "Grid labels stay centred in their cells and slide out of view when panning.",
+      "Dialog close buttons remain visible while scrolling.",
+      "Shortened the changelog to focus on changes that matter during everyday use."
+    ]
+  },
+  {
+    "version": "0.13.1",
+    "date": "2026-11-25",
+    "changes": [
+      "Fixed backup errors caused by missing image files."
+    ]
+  },
+  {
+    "version": "0.13.0",
+    "date": "2026-11-24",
+    "changes": [
+      "The grid anchor now sets the origin for displayed pixel and metre coordinates.",
+      "Added hourly automatic backups with three-day retention and backup status in Settings.",
+      "Simplified object viewing and clarified access-restriction badges.",
+      "Other-floor search results now use dotted outlines and appear only during a search."
+    ]
+  },
+  {
+    "version": "0.12.0",
+    "date": "2026-11-24",
+    "changes": [
+      "Use Ctrl+A or Command+A on the map to select all visible matching objects.",
+      "Search results can show objects from both floors; selecting an other-floor object switches floors.",
+      "Added access-restriction badges and a toggle for status and restriction badges.",
+      "Organised object properties into collapsible sections and added a photo gallery.",
+      "Measurements can start in the empty area around the plan."
+    ]
+  },
+  {
+    "version": "0.11.1",
+    "date": "2026-11-18",
+    "changes": [
+      "Simplified batch editing and confirmation of mixed-value changes.",
+      "Improved label and badge placement on shapes and routes.",
+      "Added Line, Polyline and Polygon measurement buttons with clearer keyboard controls.",
+      "Added Hide all to the layer controls."
+    ]
+  },
+  {
+    "version": "0.11.0",
+    "date": "2026-11-17",
+    "changes": [
+      "Edit properties across multiple selected objects.",
+      "Added working status with warning and out-of-order badges.",
+      "Measure multi-segment distances and enclosed areas.",
+      "Administrators can rename and permanently remove accounts.",
+      "An update banner prompts users to refresh when a new version is available."
+    ]
+  },
+  {
+    "version": "0.10.1",
+    "date": "2026-11-10",
+    "changes": [
+      "Improved selected-object lists, export controls and printing options.",
+      "Added an expandable layer-management tree and Add child controls.",
+      "Improved Trash filters and navigation.",
+      "Editing an object no longer automatically focuses its Name field."
+    ]
+  },
+  {
+    "version": "0.10",
+    "date": "2026-11-09",
+    "changes": [
+      "Select multiple objects for deletion, export or printing.",
+      "Print a plan, selected objects with an index, or individual object sheets.",
+      "Organise objects using nested layers.",
+      "Find and restore deleted objects in Trash.",
+      "Hold Delete or the Delete key for one second before confirming deletion."
+    ]
+  },
+  {
+    "version": "0.9.1",
+    "date": "2026-11-04",
+    "changes": [
+      "Added a hold-to-activate Delete button beside Save and Cancel.",
+      "Duplicated objects can be repositioned and reshaped before saving."
+    ]
+  },
+  {
+    "version": "0.9",
+    "date": "2026-11-04",
+    "changes": [
+      "Save objects privately and publish selected objects when ready.",
+      "Filter the map and results by shared or private objects.",
+      "Private objects and their attachments are visible only to their owner."
+    ]
+  },
+  {
+    "version": "0.8.1",
+    "date": "2026-11-04",
+    "changes": [
+      "Switch between floors with one button; Map setup sits beside it.",
+      "Toggle point symbols to use compact coloured markers.",
+      "Click the version number to view the changelog."
+    ]
+  },
+  {
+    "version": "0.8",
+    "date": "2026-11-03",
+    "changes": [
+      "Draw a route with sections on both floors.",
+      "Extend routes or change section floors while keeping their information together."
+    ]
+  },
+  {
+    "version": "0.7.1",
+    "date": "2026-11-03",
+    "changes": [
+      "Improved grid labels after floor-plan replacement.",
+      "Preview calibration and grid-anchor changes before saving."
+    ]
+  },
+  {
+    "version": "0.7",
+    "date": "2026-11-03",
+    "changes": [
+      "Administrators can manage users in the app; users can change their passwords.",
+      "Grouped appearance controls in Settings and improved grid readability across themes."
+    ]
+  },
+  {
+    "version": "0.6",
+    "date": "2026-11-02",
+    "changes": [
+      "Updated the bundled floor plans and removed prototype labels.",
+      "Attach documents to objects and replace them when needed.",
+      "Adjust line thickness and minimise Map setup while inspecting landmarks.",
+      "Improved object actions, history, icon selection and cursor coordinates."
+    ]
+  },
+  {
+    "version": "0.5.2",
+    "date": "2026-10-30",
+    "changes": [
+      "Cropped floor plans now fit their backgrounds more closely."
+    ]
+  },
+  {
+    "version": "0.5.1",
+    "date": "2026-10-30",
+    "changes": [
+      "Improved compatibility with SVG files exported from Inkscape."
+    ]
+  },
+  {
+    "version": "0.5",
+    "date": "2026-10-28",
+    "changes": [
+      "Choose icons for point objects and default icons for layers."
+    ]
+  },
+  {
+    "version": "0.4.2",
+    "date": "2026-10-26",
+    "changes": [
+      "Added a crosshair cursor for measurements and map-reference selection."
+    ]
+  },
+  {
+    "version": "0.4.1",
+    "date": "2026-10-26",
+    "changes": [
+      "Made the grid quieter and improved label backgrounds."
+    ]
+  },
+  {
+    "version": "0.4",
+    "date": "2026-10-26",
+    "changes": [
+      "Calibrate scale, choose reference landmarks and align replacement plans.",
+      "Added a scale indicator, grid, cursor coordinates, distance measurements and object duplication."
+    ]
+  },
+  {
+    "version": "0.3",
+    "date": "2026-10-14",
+    "changes": [
+      "Added two aligned floors, photo attachments, CSV import/export and more themes.",
+      "Improved shared editing and handling of simultaneous changes."
+    ]
+  },
+  {
+    "version": "0.2",
+    "date": "2026-10-13",
+    "changes": [
+      "Added a Midnight theme, independently scrolling panes and layer editing.",
+      "Added circles and slots, clearer edit mode and nearby confirmation dialogs."
+    ]
+  }
+]

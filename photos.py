@@ -17,7 +17,7 @@ def pillow():
     return Image,ImageOps
 
 
-def upload_photo(store, raw, actor):
+def upload_photo(store, raw, actor, session=None, public=False):
     if not raw or len(raw)>MAX_UPLOAD:
         raise APIError(413,'Choose a JPEG or PNG photo up to 12 MB.')
     Image,ImageOps = pillow()
@@ -37,12 +37,18 @@ def upload_photo(store, raw, actor):
     except Exception as exc:
         raise APIError(400,'Choose a valid JPEG or PNG photo (maximum 40 megapixels).') from exc
     pid=hashlib.sha256(cooked).hexdigest();target=store.media_dir/(pid+'.jpg')
-    if not target.exists():
-        with tempfile.NamedTemporaryFile(dir=store.media_dir,delete=False) as f:
-            f.write(cooked);tmp=Path(f.name)
-        tmp.replace(target)
     with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        if session is not None:
+            from accounts import require_current
+            require_current(db, session)
+        if not target.exists():
+            with tempfile.NamedTemporaryFile(dir=store.media_dir,delete=False) as f:
+                f.write(cooked);tmp=Path(f.name)
+            tmp.replace(target)
         db.execute('INSERT OR IGNORE INTO photos VALUES (?,?,?,?,?,?)',(pid,width,height,len(cooked),now(),actor))
+        from privacy import grant_asset
+        grant_asset(store,'photo',pid,actor,public=public,db=db)
     return {'id':pid,'width':width,'height':height,'bytes':len(cooked),'url':'/media/'+pid+'.jpg','thumbnail_url':'/media/'+pid+'.thumb.jpg'}
 
 
@@ -50,6 +56,8 @@ def serve_photo(handler,path):
     match=re.fullmatch(r'/media/([0-9a-f]{64})(\.thumb)?\.jpg',path)
     if not match:raise APIError(404,'Photo not found.')
     pid,thumb=match.groups();store=handler.server.store
+    from privacy import require_asset
+    require_asset(handler,'photo',pid)
     with store.connect() as db:
         if not db.execute('SELECT 1 FROM photos WHERE id=?',(pid,)).fetchone():raise APIError(404,'Photo not found.')
     original=store.media_dir/(pid+'.jpg');target=store.media_dir/(pid+('.thumb' if thumb else '')+'.jpg')
@@ -60,4 +68,4 @@ def serve_photo(handler,path):
             im.thumbnail((320,320),Image.Resampling.LANCZOS)
             with tempfile.NamedTemporaryFile(dir=store.media_dir,delete=False) as f:tmp=Path(f.name)
             im.save(tmp,'JPEG',quality=80,optimize=True);tmp.replace(target)
-    raw=target.read_bytes();handler.send_response(200);handler.send_header('Content-Type','image/jpeg');handler.send_header('Content-Length',str(len(raw)));handler.send_header('Cache-Control','private, max-age=31536000, immutable');handler.security_headers();handler.end_headers();handler.wfile.write(raw)
+    raw=target.read_bytes();handler.send_response(200);handler.send_header('Content-Type','image/jpeg');handler.send_header('Content-Length',str(len(raw)));handler.send_header('Cache-Control','private, no-store');handler.security_headers();handler.end_headers();handler.wfile.write(raw)

@@ -1,0 +1,27 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {environment}=require('./dom_stub.cjs');const env=environment(),ctx=env.context;
+for(const name of ['icons','app','v03','v04','v06','v07'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/'+name+'.js'),'utf8').replace(/\ninit\(\);\s*$/,''),ctx);
+const run=s=>vm.runInContext(s,ctx);
+run(`state.config={width:1440,height:720,auth_mode:'accounts',categories:[],floors:[{id:'ground',plan_url:'/assets/ground.svg'}],map_settings:{metres_per_pixel:.04,grid_origin:[0,0],landmarks:[]}};state.floor='ground';state.pointer=[100,200];state.grid=true;renderOverlay();`);
+assert.equal(env.get('#map-status').textContent,'X: 100.0 px, 4.00 m · Y: 200.0 px, 8.00 m · E3');
+const overlay=env.get('#survey-layer');assert.ok(overlay.querySelectorAll('.grid-bar-edge').length>2,'bar separators follow cell boundaries');
+assert.equal(overlay.querySelector('.grid-bar').getAttribute('fill'),null,'bar colour comes from app-theme CSS');
+run(`state.config.map_settings.metres_per_pixel=null;renderOverlay();`);assert.equal(env.get('#map-status').textContent,'X: 100.0 px · Y: 200.0 px');
+run(`Node.prototype.reset=function(){for(const n of this.querySelectorAll('input'))n.value='';};Node.prototype.scrollIntoView=function(){};
+const pf=$('#password-form');pf.append(el('input',{name:'current_password'}));
+state.session={username:'Pilot',is_admin:false,must_change_password:true};renderIdentity();`);
+assert.equal(env.get('#password-dialog').open,true);assert.equal(env.get('#password-cancel').textContent,'Sign out');assert.equal(env.get('#manage-users-btn').hidden,true);
+run(`$('#password-dialog').close();state.session={username:'Pilot',is_admin:true,must_change_password:false};renderIdentity();`);
+assert.equal(env.get('#identity-btn').textContent,'Pilot · Account');assert.equal(env.get('#manage-users-btn').hidden,false);
+run(`const uf=$('#user-form');uf.append(el('input',{name:'username'}),el('select',{name:'role'}),el('input',{name:'active',type:'checkbox'}),el('input',{name:'password'}),el('button',{type:'submit'}));$('#temporary-password-label').append(el('span'));editUser();`);
+assert.equal(run("$('input[name=username]',$('#user-form')).readOnly"),false);assert.equal(run("$('input[name=password]',$('#user-form')).required"),true);
+assert.equal(run("$('input[name=active]',$('#user-form')).disabled"),true);
+run(`editUser({username:'Editor',role:'editor',active:true,version:4});`);
+assert.equal(run("$('input[name=username]',$('#user-form')).readOnly"),false);assert.equal(run("$('input[name=password]',$('#user-form')).required"),false);
+let submitted;ctx.api=async(route,options)=>{if(route==='/admin/users'){submitted=options;return {user:{}};}if(route==='/session')return {username:'Editor',is_admin:false};throw Error(route);};
+(async()=>{
+ await run('saveUser({preventDefault(){},target:uf})');
+ assert.equal(submitted.method,'PUT');assert.equal(submitted.body.version,4);assert.equal(submitted.body.username,'Editor');assert.equal(submitted.body.active,true);assert.equal('password' in submitted.body,false,'empty reset field preserves the existing password');
+ assert.equal(env.get('#user-form').hidden,true);clearTimeout(run('toastTimer'));
+ console.log('PASS: paired pixel/metric coordinates, themed bar separators, forced-change/admin visibility, create/edit forms and versioned account submission without accidental password reset.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

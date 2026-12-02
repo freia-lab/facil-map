@@ -1,9 +1,10 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {environment}=require('./dom_stub.cjs');const env=environment(),ctx=env.context;
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/icons.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/app.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/v03.js'),'utf8').replace(/\ninit\(\);\s*$/,''),ctx);
 function run(code){return vm.runInContext(code,ctx);}
-run(`state.config={width:1440,height:720,plan_url:'/assets/plan.svg',floors:[{id:'ground',name:'Ground floor',plan_url:'/assets/plan.svg'},{id:'upper',name:'Upper floor',plan_url:'/assets/plan.svg'}],categories:[{id:'air',name:'Compressed air',color:'#168ca5',symbol:'A',version:1,aliases:['pressurized air']},{id:'area',name:'Areas',color:'#438568',symbol:'Z',version:1,aliases:[]}]};state.categories=new Set(['air','area']);state.session={username:'Piotr'};
+run(`state.config={width:1440,height:720,plan_url:'/assets/ground.svg',floors:[{id:'ground',name:'Ground floor',plan_url:'/assets/ground.svg'},{id:'upper',name:'Upper floor',plan_url:'/assets/ground.svg'}],categories:[{id:'air',name:'Compressed air',color:'#168ca5',symbol:'A',version:1,aliases:['pressurized air']},{id:'area',name:'Areas',color:'#438568',symbol:'Z',version:1,aliases:[]}]};state.categories=new Set(['air','area']);state.session={username:'Piotr'};
 const base={id:'one',version:1,title:'Outlet',category:'air',description:'Original',status:'unverified',tags:[],details:[],links:[],floor_id:'ground',external_id:'AIR-1',photos:[],main_photo:null,geometry:{type:'point',points:[[100,200]]}};
 const upper={...clone(base),id:'two',external_id:'AIR-2',floor_id:'upper',title:'Upper outlet'};
 state.objects=[base,upper];`);

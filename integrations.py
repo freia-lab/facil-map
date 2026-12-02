@@ -19,6 +19,7 @@ def feature_api(handler,method,path):
         since=parse_qs(urlsplit(handler.path).query).get('since',[None])[0];token=store.sync_token()
         handler.respond(200,{'unchanged':True,'token':token} if since==token else {'objects':store.list_objects(),'token':token});return True
     if method=='POST' and path=='/api/photos':
+        session=handler.session() if handler.server.auth=='accounts' else None
         actor=handler.actor()
         try:size=int(handler.headers.get('Content-Length','0'))
         except ValueError:raise APIError(400,'Invalid photo size.')
@@ -26,16 +27,17 @@ def feature_api(handler,method,path):
         if handler.headers.get('Content-Type','').split(';')[0] not in ('image/jpeg','image/png'):raise APIError(415,'Choose a JPEG or PNG photo.')
         raw=handler.rfile.read(size)
         with handler.server.photo_slots:
-            result=upload_photo(store,raw,actor)
+            result=upload_photo(store,raw,actor,session=session,public=handler.server.auth!='accounts')
         handler.respond(201,result);return True
     if method=='GET' and path=='/api/export.csv':
         text_response(handler,export_csv(store),'text/csv','freia-objects.csv');return True
     if method=='GET' and path=='/api/import/template':
-        output=io.StringIO(newline='');writer=csv.DictWriter(output,fieldnames=COLUMNS);writer.writeheader();writer.writerow({'external_id':'EXAMPLE-NEW','name':'Example object','floor':'ground','layer':store.list_layers()[0]['name'],'shape':'point','coordinates':'(295,445)','description':'Replace this illustrative row before importing.','status':'sample'});text='\ufeff'+output.getvalue()
+        output=io.StringIO(newline='');writer=csv.DictWriter(output,fieldnames=COLUMNS);writer.writeheader();writer.writerow({'external_id':'EXAMPLE-NEW','name':'Example object','floor':'ground','layer':store.list_layers()[0]['name'],'shape':'point','coordinates':'(295,445)','description':'Replace this illustrative row before importing.','status':''});text='\ufeff'+output.getvalue()
         text_response(handler,text,'text/csv','freia-import-template.csv');return True
     if method=='POST' and path=='/api/import/preview':
         actor=handler.actor();body=handler.body(5_000_000);filename=text_field(body.get('filename','objects.csv'),'filename',200,True)
-        preview=preview_csv(store,body.get('csv'))
+        from privacy import viewer
+        preview=preview_csv(store,body.get('csv'),actor=viewer(handler))
         token=secrets.token_urlsafe(32)
         with handler.server.import_lock:
             saved={k:v for k,v in handler.server.import_previews.items() if v['expires']>time.time()}

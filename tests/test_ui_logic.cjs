@@ -16,6 +16,7 @@ class FakeNode {
 const nodes=new Map();const get=id=>{if(!nodes.has(id))nodes.set(id,new FakeNode(id));return nodes.get(id);};
 const stored=new Map();
 const context=vm.createContext({window:{innerWidth:1200,innerHeight:800},localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},Node:FakeNode,document:{documentElement:new FakeNode('html'),activeElement:get('#anchor'),createElement:t=>new FakeNode(t),createElementNS:(_,t)=>new FakeNode(t),createTextNode:t=>({textContent:t}),querySelector:get,querySelectorAll:()=>[]},console,setTimeout,clearTimeout,URLSearchParams,Math,JSON,Date,confirm:()=>true,history:{replaceState(){}},location:{pathname:'/'}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/icons.js'),'utf8'),context);
 const code=fs.readFileSync(path.join(__dirname,'../static/app.js'),'utf8').replace(/\ninit\(\);\s*$/,'');
 vm.runInContext(code,context);
 const result=vm.runInContext(`
@@ -33,7 +34,7 @@ state.query='TRYCKLUFT';answers.swedish=matchedObjects().map(o=>o.id);
 state.query='6 bar';answers.details=matchedObjects().map(o=>o.id);
 state.query='missing service';answers.noMatch=matchedObjects().length;
 state.query='';state.categories.delete('air');answers.layerFilter=matchedObjects().map(o=>o.id);state.categories.add('air');
-const node=geometryNode({...air.geometry,category:'air'},'#168ca5');answers.pointSymbol=node.children[1].textContent;
+const node=geometryNode({...air.geometry,category:'air'},'#168ca5');answers.pointSymbol=node.children[1].attrs.viewBox;
 const rect=geometryNode({type:'rectangle',points:[[500,500],[300,400]]},'#438568');answers.rectangle=[rect.attrs.x,rect.attrs.y,rect.attrs.width,rect.attrs.height];
 answers.customStyle=el('span',{style:{'--color':'#168ca5'}}).style['--color'];
 renderMap();answers.shapeCount=document.querySelector('#objects-layer').children.length;
@@ -46,7 +47,7 @@ JSON.stringify(answers);
 `,context);
 const r=JSON.parse(result);
 assert.deepEqual(r.alias,['air-1']);assert.deepEqual(r.swedish,['air-1']);assert.deepEqual(r.details,['air-1']);assert.equal(r.noMatch,0);assert.deepEqual(r.layerFilter,['area-1']);
-assert.equal(r.pointSymbol,'A');assert.deepEqual(r.rectangle,['300','400','200','100']);assert.equal(r.customStyle,'#168ca5');assert.equal(r.shapeCount,2);assert.deepEqual(r.clamped,[0,720]);assert.equal(r.polygonDraft.type,'polygon');assert.equal(r.polygonDraft.points.length,3);assert.equal(r.lineCategory,'route');
+assert.equal(r.pointSymbol,'0 0 24 24');assert.deepEqual(r.rectangle,['300','400','200','100']);assert.equal(r.customStyle,'#168ca5');assert.equal(r.shapeCount,2);assert.deepEqual(r.clamped,[0,720]);assert.equal(r.polygonDraft.type,'polygon');assert.equal(r.polygonDraft.points.length,3);assert.equal(r.lineCategory,'route');
 console.log('PASS: aliases, technical-field search, layer filters, point symbols, rectangle geometry, custom styles, map objects, coordinate limits, polygon and line drafts.');
 
 (async()=>{

@@ -46,7 +46,7 @@ class MapSetupTests(unittest.TestCase):
   status,config,_=self.request('GET','config');self.assertEqual(config['floors'][1]['plan_url'],asset['plan_url'])
   self.assertEqual(self.request('GET',asset['plan_url'][5:])[0],200)
   self.assertEqual(self.request('POST','map-settings',body,admin)[0],409)
-  status,data,_=self.request('POST','map-restore',{'version':2,'restore_version':1},admin);self.assertEqual(status,200);self.assertEqual(data['version'],3);self.assertIsNone(data['metres_per_pixel']);self.assertEqual(data['floors'][1]['plan_url'],'/assets/plan.svg')
+  status,data,_=self.request('POST','map-restore',{'version':2,'restore_version':1},admin);self.assertEqual(status,200);self.assertEqual(data['version'],3);self.assertIsNone(data['metres_per_pixel']);self.assertEqual(data['floors'][1]['plan_url'],'/assets/upper.svg')
   self.assertEqual(len(self.request('GET','map-history',cookie=admin)[1]['revisions']),3)
   backup=Path(self.temp.name)/'backup/snapshot.sqlite3';make_backup(self.path,backup)
   restored=Path(self.temp.name)/'restored/map.sqlite3';restore_backup(backup,restored);store=Store(restored)
@@ -59,6 +59,21 @@ class MapSetupTests(unittest.TestCase):
   for svg in (SVG.replace('<path','<script'),SVG.replace('stroke:black','stroke:url(https://bad)'),SVG.replace('<path','<foreignObject'), '<!DOCTYPE svg>'+SVG):
    self.assertEqual(self.request('POST','plan-upload',{'svg':svg},admin)[0],400)
   self.assertEqual(current(self.store)['version'],1)
+ def test_empty_definitions_upload_and_rejection_of_populated_definitions(self):
+  admin=self.login('admin')
+  for defs in ('<defs/>','<defs id="defs1"> \n </defs>','<defs><!-- export placeholder --></defs>'):
+   svg=SVG.replace('<path',defs+'<path')
+   status,asset,_=self.request('POST','plan-upload',{'svg':svg},admin)
+   self.assertEqual(status,201)
+   status,raw,_=self.request('GET',asset['plan_url'][5:])
+   self.assertEqual(status,200)
+   self.assertNotIn(b'defs',raw)
+   self.assertIn(b'M80 220 L1500 900',raw)
+  for defs in ('<defs><symbol id="h"><path d="M0 0L1 1"/></symbol></defs>',
+               '<defs><script>alert(1)</script></defs>',
+               '<defs><linearGradient id="g"/></defs>',
+               '<defs>unexpected text</defs>'):
+   self.assertEqual(self.request('POST','plan-upload',{'svg':SVG.replace('<path',defs+'<path')},admin)[0],400)
  def test_restart_preserves_setup_and_migration_backup(self):
   self.assertTrue(self.path.with_name('map.pre-v0.4.sqlite3').exists())
   self.assertEqual(current(Store(self.path))['version'],1)

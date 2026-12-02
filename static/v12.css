@@ -1,0 +1,33 @@
+.other-floor .point-disc{fill:var(--plan-surface)!important;stroke-dasharray:0 5!important;stroke-linecap:round}.other-floor .point-glyph{display:none}.other-floor .geometry,.other-floor>path,.other-floor>rect,.other-floor>polygon,.other-floor>polyline,.other-floor>circle{stroke-dasharray:0 5;stroke-linecap:round}.other-floor{filter:none!important}.other-floor .shape-label{font-style:italic}.floor-indicator text{stroke:none!important;font-weight:700}.permission-marker,.operational-marker,.private-marker{cursor:pointer}.property-group{border-top:1px solid var(--line);margin:12px 0;padding:12px 0}.property-group>summary{font-weight:650;font-size:12px;cursor:pointer}.property-group>summary+*{margin-top:14px}.property-overview h3{font-size:12px;margin:12px 0}.property-group .geometry-editor{border:0}.property-group p{overflow-wrap:anywhere}.property-actions{position:sticky;bottom:0;background:var(--panel);padding:12px 0;border-top:1px solid var(--line)}.permission-notice{border-left:3px solid #bf3039;background:var(--control);padding:10px;font-size:12px}.permission-control{font-size:12px}.photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.photo-card{min-width:0;padding:0;margin:0;border:0;background:transparent}.photo-grid .photo-open img{height:auto;aspect-ratio:4/3;object-fit:cover}.photo-grid-editing{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-grid .photo-card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.photo-card input{min-width:0;font-size:10px}.photo-actions{flex-wrap:wrap;gap:4px}.photo-main{display:block;width:100%;padding:0;margin-bottom:10px}.photo-main img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}.permission-marker path{stroke-dasharray:none!important}
+
+.editor-heading>p{margin-bottom:0}.editor-heading+.editor-form{padding-top:10px}.editor-form>.visibility-notice:first-child{margin-top:0}
+
+#backup-status{white-space:pre-line;border-top:1px solid var(--line);padding-top:12px}#backup-status.backup-warning{color:var(--ink);border-left:3px solid #c28b24;padding-left:10px}
+
+/* A non-scrolling header and a separate body keep every existing X in reach. */
+dialog.scroll-dialog{padding:0;max-height:90dvh;overflow:hidden}
+dialog.scroll-dialog[open]{display:flex;flex-direction:column}
+#setup-dialog.scroll-dialog{overflow:hidden}
+.scroll-dialog>.dialog-heading{flex:none;align-items:center;gap:12px;padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line)}
+.scroll-dialog>.dialog-heading>:first-child{flex:1;min-width:0}
+.scroll-dialog>.dialog-heading .icon-button{flex:none;align-self:flex-start;color:var(--ink)}
+.dialog-scroll-body{overflow:auto;min-height:0;padding:18px 22px 22px;overscroll-behavior:contain}
+@media print{
+ body.printing-plan #print-dialog>.dialog-scroll-body{display:block!important;overflow:visible!important;padding:0!important;max-height:none!important}
+ body.printing-plan #print-dialog>.dialog-scroll-body>*{display:none!important}
+ body.printing-plan #print-dialog>.dialog-scroll-body>#print-preview{display:block!important}
+}
+
+.scroll-dialog>.dialog-heading h2{margin:0}
+/* A bounded image stage uses the remaining height; the gallery never scrolls. */
+#photo-dialog.scroll-dialog{width:calc(100% - 24px);max-width:1100px;height:min(90dvh,780px)}
+#photo-dialog>.dialog-scroll-body{flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0;overflow:hidden;padding:12px}
+.photo-stage{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:8px;min-width:0;min-height:0}
+.photo-image-frame{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden}
+#photo-full{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;margin:0}
+#photo-caption{margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+#photo-caption:empty{display:none}
+.photo-nav{align-self:center;display:grid;place-items:center;width:36px;height:48px;border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--ink);padding:0;font-size:30px;line-height:1}
+.photo-nav:disabled{opacity:.3;cursor:default}
+.photo-counter{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--muted);vertical-align:middle;white-space:nowrap}
+@media(max-width:480px){.photo-stage{grid-template-columns:30px minmax(0,1fr) 30px;gap:4px}.photo-nav{width:28px;height:44px}#photo-dialog>.dialog-scroll-body{padding:8px}}
