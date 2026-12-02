@@ -1,59 +1,137 @@
+# Version 0.13.3 — 2026-11-25
+
+- Replaced the access-restriction hand with the P001 general prohibition symbol.
+- The main identification photo now fills the thumbnail row width.
+- Photo viewing fits the window, with side arrows and a photo counter in the header.
+- Reduced dialog header height while keeping close buttons easy to reach.
+
+# Version 0.13.2 — 2026-11-25
+
+- Updated the access-restriction badge with a clear white hand on black.
+- Made photo thumbnails more compact, with four per row when viewing objects.
+- Grid labels stay centred in their cells and slide out of view when panning.
+- Dialog close buttons remain visible while scrolling.
+- Shortened the changelog to focus on changes that matter during everyday use.
+
+# Version 0.13.1 — 2026-11-25
+
+- Fixed backup errors caused by missing image files.
+
+# Version 0.13.0 — 2026-11-24
+
+- The grid anchor now sets the origin for displayed pixel and metre coordinates.
+- Added hourly automatic backups with three-day retention and backup status in Settings.
+- Simplified object viewing and clarified access-restriction badges.
+- Other-floor search results now use dotted outlines and appear only during a search.
+
+# Version 0.12.0 — 2026-11-24
+
+- Use Ctrl+A or Command+A on the map to select all visible matching objects.
+- Search results can show objects from both floors; selecting an other-floor object switches floors.
+- Added access-restriction badges and a toggle for status and restriction badges.
+- Organised object properties into collapsible sections and added a photo gallery.
+- Measurements can start in the empty area around the plan.
+
+# Version 0.11.1 — 2026-11-18
+
+- Simplified batch editing and confirmation of mixed-value changes.
+- Improved label and badge placement on shapes and routes.
+- Added Line, Polyline and Polygon measurement buttons with clearer keyboard controls.
+- Added Hide all to the layer controls.
+
+# Version 0.11.0 — 2026-11-17
+
+- Edit properties across multiple selected objects.
+- Added working status with warning and out-of-order badges.
+- Measure multi-segment distances and enclosed areas.
+- Administrators can rename and permanently remove accounts.
+- An update banner prompts users to refresh when a new version is available.
+
+# Version 0.10.1 — 2026-11-10
+
+- Improved selected-object lists, export controls and printing options.
+- Added an expandable layer-management tree and Add child controls.
+- Improved Trash filters and navigation.
+- Editing an object no longer automatically focuses its Name field.
+
+# Version 0.10 — 2026-11-09
+
+- Select multiple objects for deletion, export or printing.
+- Print a plan, selected objects with an index, or individual object sheets.
+- Organise objects using nested layers.
+- Find and restore deleted objects in Trash.
+- Hold Delete or the Delete key for one second before confirming deletion.
+
+# Version 0.9.1 — 2026-11-04
+
+- Added a hold-to-activate Delete button beside Save and Cancel.
+- Duplicated objects can be repositioned and reshaped before saving.
+
+# Version 0.9 — 2026-11-04
+
+- Save objects privately and publish selected objects when ready.
+- Filter the map and results by shared or private objects.
+- Private objects and their attachments are visible only to their owner.
+
+# Version 0.8.1 — 2026-11-04
+
+- Switch between floors with one button; Map setup sits beside it.
+- Toggle point symbols to use compact coloured markers.
+- Click the version number to view the changelog.
+
+# Version 0.8 — 2026-11-03
+
+- Draw a route with sections on both floors.
+- Extend routes or change section floors while keeping their information together.
+
+# Version 0.7.1 — 2026-11-03
+
+- Improved grid labels after floor-plan replacement.
+- Preview calibration and grid-anchor changes before saving.
+
+# Version 0.7 — 2026-11-03
+
+- Administrators can manage users in the app; users can change their passwords.
+- Grouped appearance controls in Settings and improved grid readability across themes.
+
+# Version 0.6 — 2026-11-02
+
+- Updated the bundled floor plans and removed prototype labels.
+- Attach documents to objects and replace them when needed.
+- Adjust line thickness and minimise Map setup while inspecting landmarks.
+- Improved object actions, history, icon selection and cursor coordinates.
+
+# Version 0.5.2 — 2026-10-30
+
+- Cropped floor plans now fit their backgrounds more closely.
+
+# Version 0.5.1 — 2026-10-30
+
+- Improved compatibility with SVG files exported from Inkscape.
+
+# Version 0.5 — 2026-10-28
+
+- Choose icons for point objects and default icons for layers.
+
 # Version 0.4.2 — 2026-10-26
 
-Uses a crosshair when measuring distance or choosing calibration points,
-landmarks, grid origin and replacement-plan alignment references. Panning
-uses the grabbing cursor; ending survey mode restores the ordinary cursor.
+- Added a crosshair cursor for measurements and map-reference selection.
 
 # Version 0.4.1 — 2026-10-26
 
-Adds broad fading bands behind grid row/column labels. Axis labels use quieter
-text without individual outlines. Grid lines are faint short dashes with contrast
-following the light/dark plan treatment independently of the app theme. Column
-numbers remain at the top to keep the scale/status area clear.
+- Made the grid quieter and improved label backgrounds.
 
 # Version 0.4 — 2026-10-26
 
-Adds administrator-only calibration, named landmarks, grid anchoring, validated
-SVG upload, proportional two-reference plan registration with extra-reference
-error checks, preview/cancel/apply, stale-write detection and revision rollback.
-Existing accounts remain editors; designate admins using --set-role/--role.
-No stored object coordinates or object history are changed during migration.
-
-Adds dynamic scale bar, fixed 2 m grid with numbered columns/lettered rows,
-plan-pixel cursor coordinates and cell references, temporary distance measuring,
-collapsed numeric geometry editor, whole-shape translation and object duplication
-with new IDs/history and unverified status. Photo files are reused for copies.
-
-Uploaded plans are compressed/deduplicated in SQLite and included in backups.
-No SVG snapping or continuous copy placement is included. See README for SVG
-restrictions, calibration workflow and rollback behavior.
+- Calibrate scale, choose reference landmarks and align replacement plans.
+- Added a scale indicator, grid, cursor coordinates, distance measurements and object duplication.
 
 # Version 0.3 — 2026-10-14
 
-Adds two aligned floors with preserved camera position, bounded navigation,
-current/all-floor search, immediate object editing in explicit edit mode,
-dirty-state tracking, selective save/discard/keep prompts, and readable concurrent
-edit comparison with independent-field merging.
-
-Adds immutable resized identification photos, main-photo/caption editing,
-historical photo recovery, and incremental image-pool backups with manifests
-and validated restore.
-
-Adds reviewed, atomic CSV import and matching editable export for all shapes,
-globally stable external IDs, stale-preview detection, and recorded import batches.
-No cable-database integration is included.
-
-Adds Light grey, Solarized light, and Black to Light/Midnight, plus independent
-plan treatment. Preferences remain browser-local.
-
-Caches map objects, schedules pointer rendering, and avoids full unchanged
-poll responses. Includes isolated 100/300/1000-object benchmark generation and
-an optional local browser measurement tool.
-
-Migrates earlier databases additively with a pre-upgrade backup. Photos add the
-Pillow dependency; launchers install it when needed.
+- Added two aligned floors, photo attachments, CSV import/export and more themes.
+- Improved shared editing and handling of simultaneous changes.
 
 # Version 0.2 — 2026-10-13
 
-Midnight theme, fixed panes, persisted editable layers, circles/slots, edit-mode
-border/badge, temporary editing lifecycle, anchored confirmations, idle timeout fix.
+- Added a Midnight theme, independently scrolling panes and layer editing.
+- Added circles and slots, clearer edit mode and nearby confirmation dialogs.

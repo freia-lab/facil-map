@@ -1,0 +1,20 @@
+FREIA v0.7.1 — validation, 2026-11-03
+
+44 Python tests pass. Eight JavaScript controller suites pass, including a new
+replacement-plan regression suite; all static JavaScript syntax checks pass.
+
+Reproduced the stale-overlay failure before applying the fix: a config refresh
+loaded the changed background without updating grid labels when layers/objects
+were unchanged. The new test now passes and covers plan-only and scale-only
+updates, cropped edge cells, stable physical zone identities, unchanged camera
+on passive refresh, preview/cancel of scale and anchor, and floor-specific bounds.
+
+Browser inspection with an isolated cropped/transformed footprint fixture confirms
+partial first column 4 and row C are labelled. Switching floors updates the label
+range and switching back restores it while retaining the view. Existing dotted
+lines, bar styling and controls remain visible. Actual replacement-upload HTTP
+behavior remains covered by the existing map setup tests; upload/landmark clicks
+were not repeated in browser QA for this display-only correction.
+
+No database migration or object-coordinate changes. QA server/configuration and
+runtime data are excluded from the archive. No live installation was modified.

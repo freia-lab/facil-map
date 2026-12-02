@@ -1,0 +1,11 @@
+Version 0.5 — 2026-10-28
+
+32 Python tests passed, including icon catalog validation, persistence, history
+restore, cloning, stale edits, layer reassignment, CSV round trips, preservation
+on legacy imports and explicit clearing. Existing 0.4 regression tests passed.
+Four JS controller suites passed, including catalog parity, exact marker sizes,
+optical shift, inherited/override rendering, title preservation during icon
+selection, duplicate metadata and icon conflict review. Syntax checks passed.
+Browser smoke test used disposable sample data: default markers, point editor,
+visual picker, live warning override, Save/revision 2, and layer default picker.
+No pilot data was used or modified. Docker build was not run.

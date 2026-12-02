@@ -50,6 +50,53 @@ function slotMetrics(g) {
   const n=length?[-dy/length,dx/length]:[0,1];
   return {a,b,n,length,r:w?Math.abs((w[0]-a[0])*n[0]+(w[1]-a[1])*n[1]):0,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
 }
+// Lines keep their existing vertices; optional floor IDs describe consecutive edges.
+function hasFloorSegments(g){return g?.type==='line'&&Array.isArray(g.segment_floors)&&g.segment_floors.length===g.points.length-1;}
+function lineFloors(g,floor='ground'){return hasFloorSegments(g)?g.segment_floors:Array(Math.max(0,g.points.length-1)).fill(floor);}
+function objectFloorIds(o){return o.geometry.type==='line'?[...new Set(lineFloors(o.geometry,o.floor_id||'ground'))]:[o.floor_id||'ground'];}
+function multiFloorLine(o){return o?.geometry?.type==='line'&&objectFloorIds(o).length>1;}
+function lineParts(g,floor='ground'){
+ const parts=[];lineFloors(g,floor).forEach((id,i)=>{const last=parts[parts.length-1];if(last?.floor_id===id)last.end=i+1;else parts.push({floor_id:id,start:i,end:i+1});});return parts;
+}
+function routeVertexOnFloor(o,i,floor=state.floor){const ids=lineFloors(o.geometry,o.floor_id||'ground');if(!ids.length)return (o.floor_id||'ground')===floor;return ids[i]===floor||(i>0&&ids[i-1]===floor);}
+function lineDrawingGeometry(points){return {type:'line',points,segment_floors:points.slice(1).map((_,i)=>state.drawingFloors?.[i]||state.floor)};}
+function routeLabelPoint(o){
+ const g=o.geometry,p=g.points,top=points=>points.reduce((a,b)=>b[1]<a[1]||(b[1]===a[1]&&b[0]<a[0])?b:a).slice();
+ if(g.type==='point')return p[0].slice();
+ if(g.type==='rectangle')return [Math.min(p[0][0],p[1][0]),Math.min(p[0][1],p[1][1])];
+ if(g.type==='circle')return [p[0][0],p[0][1]-circleRadius(g)];
+ if(g.type==='slot'){const a=top(p.slice(0,2));return [a[0],a[1]-slotMetrics(g).r];}
+ if(g.type==='polygon')return top(p);
+ const parts=lineParts(g,o.floor_id||'ground'),visible=parts.filter(x=>x.floor_id===state.floor);
+ const candidates=(visible.length?visible:parts).map(part=>{
+  const points=p.slice(part.start,part.end+1),length=points.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-points[i][0],q[1]-points[i][1]),0);let left=length/2,mid=points[0];
+  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(left<=d&&d){mid=[a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d];break;}left-=d;}
+  return {length,mid};
+ });
+ candidates.sort((a,b)=>b.length-a.length||a.mid[0]-b.mid[0]||a.mid[1]-b.mid[1]);return candidates[0]?.mid||p[0].slice();
+}
+function decorationLayout(o,u){
+ const anchor=routeLabelPoint(o),point=o.geometry.type==='point',radius=typeof pointSymbols==='undefined'||pointSymbols?14.75:5,warning=['warning','out-of-order'].includes(o.status)||o.permission_required;
+ const badge=point?[anchor[0]-(radius+10.25)*u,anchor[1]-(radius+12.25)*u]:[anchor[0]-9*u,anchor[1]-16*u];
+ const label=point?[anchor[0]+(radius+5.25)*u,anchor[1]-(radius+3.25)*u]:[anchor[0]+(warning?14:6)*u,anchor[1]-8*u];
+ return {anchor,badge,label};
+}
+function updateRouteMarkerScale(node,u){for(const marker of node.querySelectorAll('.route-transition')){marker.querySelector('circle').setAttribute('r',6*u);const text=marker.querySelector('text');text.setAttribute('y',Number(marker.getAttribute('data-y'))+3.6*u);text.setAttribute('font-size',11*u);}}
+function routeGeometryNode(g,color,selected,draft){
+ const group=svgEl('g',{stroke:color,'stroke-width':selected?3:2,fill:'none',class:'floor-line'});
+ for(const part of lineParts(g).sort((a,b)=>(a.floor_id===state.floor)-(b.floor_id===state.floor))){
+  const current=part.floor_id===state.floor,points=g.points.slice(part.start,part.end+1).map(p=>p.join(',')).join(' '),section=svgEl('g',{'data-route-floor':part.floor_id,class:current?'route-current':'route-other'});
+  section.append(svgEl('polyline',{points,fill:'none','vector-effect':'non-scaling-stroke','stroke-opacity':current?1:.5,'stroke-dasharray':current?'none':'8 6','stroke-linejoin':'round','stroke-linecap':'round',class:'route-stroke'}));
+  section.append(svgEl('polyline',{points,fill:'none',stroke:'transparent','stroke-width':14,'vector-effect':'non-scaling-stroke',class:'route-hit'}));group.append(section);
+ }
+ const ids=g.segment_floors;
+ for(let i=1;i<ids.length;i++)if(ids[i-1]!==ids[i]){
+  const p=g.points[i],marker=svgEl('g',{class:'route-transition','data-y':p[1],'pointer-events':'none'}),title=svgEl('title');title.textContent=floorName(ids[i-1])+' ↔ '+floorName(ids[i]);
+  marker.append(title,svgEl('circle',{cx:p[0],cy:p[1],fill:'var(--panel,#fff)',stroke:color,'stroke-width':1,'vector-effect':'non-scaling-stroke'}));
+  const text=svgEl('text',{x:p[0],'text-anchor':'middle',fill:'var(--ink,#172f40)',stroke:'none','font-weight':700});text.textContent='↕';marker.append(text);group.append(marker);
+ }
+ updateRouteMarkerScale(group,screenUnit());return group;
+}
 function geometryBounds(g) {
   const points=g.type==='circle'?[g.points[0]]:g.type==='slot'?g.points.slice(0,2):g.points;
   const r=g.type==='circle'?circleRadius(g):g.type==='slot'?slotMetrics(g).r:0;
@@ -59,7 +106,8 @@ function slotPath(g) {
   const {a,b,n,r}=slotMetrics(g),off=(p,sign)=>[p[0]+sign*n[0]*r,p[1]+sign*n[1]*r].join(',');
   return `M${off(a,1)} L${off(b,1)} A${r},${r} 0 0 0 ${off(b,-1)} L${off(a,-1)} A${r},${r} 0 0 0 ${off(a,1)} Z`;
 }
-function boundedRadius(points,r) {return Math.max(0,Math.min(r,...points.flatMap(p=>[p[0],p[1],state.config.width-p[0],state.config.height-p[1]])));}
+function editBounds(){return state.config.workspace_bounds||[0,0,state.config.width,state.config.height];}
+function boundedRadius(points,r) {const b=editBounds();return Math.max(0,Math.min(r,...points.flatMap(p=>[p[0]-b[0],p[1]-b[1],b[2]-p[0],b[3]-p[1]])));}
 function circleEdge(center,edge){const dx=edge[0]-center[0],dy=edge[1]-center[1],length=Math.hypot(dx,dy),r=boundedRadius([center],length);return length?[center[0]+dx*r/length,center[1]+dy*r/length]:center.slice();}
 function canonicalSlot(g, radius) {const m=slotMetrics(g),r=boundedRadius([m.a,m.b],radius ?? m.r);return {type:'slot',points:[m.a.slice(),m.b.slice(),[m.mid[0]+m.n[0]*r,m.mid[1]+m.n[1]*r]]};}
 
@@ -86,7 +134,7 @@ async function api(path, options={}) {
 function matches(obj) {
   if (!state.query.trim()) return true;
   const c=category(obj.category);
-  const haystack=norm([obj.title,obj.description,c.name,...c.aliases,...obj.tags,...obj.details.flatMap(r=>[r.label,r.value]),...obj.links.map(l=>l.label)].join(' '));
+  const haystack=norm([obj.title,obj.description,statusName(obj.status),obj.permission_required?'unauthorized access not permitted permission required do not touch without permission':'',c.name,...c.aliases,...obj.tags,...obj.details.flatMap(r=>[r.label,r.value]),...obj.links.map(l=>l.label)].join(' '));
   return norm(state.query).trim().split(/\s+/).every(t=>haystack.includes(t));
 }
 function visibleObjects() {return state.objects.filter(o=>!o.deleted && state.categories.has(o.category));}
@@ -103,7 +151,7 @@ function renderResults() {
   $('#results-heading').textContent=state.query.trim()?'Search results':'Objects';$('#result-count').textContent=results.length;
   $('#results').replaceChildren(...(results.length?results.map(o=>{
     const c=category(o.category);
-    return el('button',{class:'result'+(o.id===state.selected?' selected':''),role:'listitem',onclick:()=>selectObject(o,true)},el('span',{class:'result-symbol',style:{'--color':c.color}},c.symbol),el('span',{},el('strong',{},o.title),el('small',{},c.name+' · '+(o.status==='sample'?'Sample':o.geometry.type))));
+    return el('button',{class:'result'+(o.id===state.selected?' selected':''),role:'listitem',onclick:()=>selectObject(o,true)},iconBadge(layerIcon(c),c.color),el('span',{},el('strong',{},o.title),el('small',{},c.name+' · '+(o.status==='sample'?'Sample':o.geometry.type))));
   }):[el('div',{class:'no-results'},'No matching objects. Try another search or enable more layers.')]));
 }
 function setView(view) {
@@ -126,15 +174,15 @@ function screenUnit() {
   return matrix?1/Math.sqrt(matrix.a*matrix.a+matrix.b*matrix.b):1;
 }
 function geometryNode(geometry, color, selected=false, draft=false) {
+  if(hasFloorSegments(geometry))return routeGeometryNode(geometry,color,selected,draft);
   const pts=geometry.points, u=screenUnit();let node;
   const attrs={stroke:color,'stroke-width':selected?3:2,'vector-effect':'non-scaling-stroke',fill:color,'fill-opacity':selected?.19:.10,'stroke-linejoin':'round'};
   if(geometry.type==='point') {
-    node=svgEl('g');
-    if(selected) node.append(svgEl('circle',{cx:pts[0][0],cy:pts[0][1],r:17*u,fill:color,'fill-opacity':.14,stroke:color,'stroke-width':1,'vector-effect':'non-scaling-stroke'}));
-    node.append(svgEl('circle',{cx:pts[0][0],cy:pts[0][1],r:10*u,fill:color,stroke:'white','stroke-width':2.5,'vector-effect':'non-scaling-stroke'}));
-    const t=svgEl('text',{x:pts[0][0],y:pts[0][1]+.5*u,'text-anchor':'middle','dominant-baseline':'central',fill:'white','font-size':9*u,'font-weight':'700','pointer-events':'none'});
-    t.textContent=category((state.draft&&draft?state.draft.category:geometry.category)||'area')?.symbol||'•';
-    node.append(t);
+    node=svgEl('g',{class:'point-marker'});
+    if(selected) node.append(svgEl('circle',{cx:pts[0][0],cy:pts[0][1],r:22*u,class:'point-halo',fill:color,'fill-opacity':.14,stroke:color,'stroke-width':1,'vector-effect':'non-scaling-stroke'}));
+    node.append(svgEl('circle',{cx:pts[0][0],cy:pts[0][1],r:14.75*u,class:'point-disc',fill:color,stroke:'white','stroke-width':2.5,'vector-effect':'non-scaling-stroke'}));
+    const record=state.draft&&draft?state.draft:{category:geometry.category||'area',icon:geometry.icon};
+    const glyph=iconSVG(effectiveIcon(record),{x:pts[0][0]-10*u,y:pts[0][1]-10*u,width:20*u,height:20*u,style:'color:white'});glyph.setAttribute('class','point-glyph');node.append(glyph);node.append(svgEl('circle',{class:'point-hit',cx:pts[0][0],cy:pts[0][1],r:16*u,fill:'transparent',stroke:'none','pointer-events':'all'}));
   } else if(geometry.type==='circle') {
     node=svgEl('circle',{...attrs,cx:pts[0][0],cy:pts[0][1],r:circleRadius(geometry)});
   } else if(geometry.type==='slot') {
@@ -201,22 +249,22 @@ function renderDetails() {
   if(state.draft){panel.classList.add('open');renderEditor();return;}
   const o=selectedObject();
   if(!o) {
-    panel.replaceChildren(el('div',{class:'empty-details'},el('span',{class:'empty-icon','aria-hidden':'true'},'↗'),el('div',{class:'eyebrow'},'OBJECT INFORMATION'),el('h2',{},'A place for every detail.'),el('p',{},'Select a marker, shape, or search result to see its information and links.'),el('div',{class:'empty-tip'},'Try searching for ',el('button',{class:'text-button',onclick:tryAir},'pressurized air'),'.')));return;
+    panel.replaceChildren(el('div',{class:'empty-details'},el('span',{class:'empty-icon','aria-hidden':'true'},'↗'),el('div',{class:'eyebrow'},'OBJECT INFORMATION'),el('p',{},'Select a marker, shape, or search result to see its information and links.')));return;
   }
   panel.classList.add('open');const c=category(o.category);
-  const header=el('div',{class:'detail-header'},el('div',{class:'detail-topline'},el('span',{class:'category-pill',style:{'--color':c.color}},el('i'),c.name),el('button',{class:'icon-button','aria-label':'Close object',onclick:closeDetails},'×')),el('h2',{},o.title),el('span',{class:'status '+(o.deleted?'deleted':o.status)},o.deleted?'Deleted — recoverable':statusName(o.status)));
+  const header=el('div',{class:'detail-header'},el('div',{class:'detail-topline'},el('span',{class:'category-pill',style:{'--color':c.color}},el('i'),c.name),el('button',{class:'icon-button','aria-label':'Close object',onclick:closeDetails},'×')),el('h2',{},o.title),(o.deleted?el('span',{class:'status deleted'},'Deleted — recoverable'):null));
   const body=el('div',{class:'detail-body'},el('p',{class:'description'},o.description||'No description added.'));
   if(o.details.length){const dl=el('dl',{class:'details-table'});for(const r of o.details)dl.append(el('dt',{},r.label),el('dd',{},r.value));body.append(dl);}
   if(o.links.length)body.append(el('h3',{},'Related links'),...o.links.map(l=>el('a',{class:'link-card',href:l.url,target:'_blank',rel:'noopener noreferrer'},l.label,el('span',{'aria-hidden':'true'},'↗'))));
   if(o.tags.length)body.append(el('h3',{},'Keywords'),el('div',{class:'tags'},...o.tags.map(t=>el('span',{class:'tag'},t))));
   const meta=el('div',{class:'detail-meta'},'Revision '+o.version+' · '+o.geometry.type,el('br'),'Updated '+date(o.updated_at),el('br'),'By '+o.updated_by);
   const actions=el('div',{class:'detail-actions'});
-  if(!o.deleted)actions.append(el('button',{class:'primary',onclick:()=>requireLogin(()=>startEditing(o))},'Edit object'));
-  actions.append(el('button',{class:'secondary',onclick:()=>loadHistory(o)},'History'),el('button',{class:'secondary',onclick:()=>copyLink(o)},'Copy link'));
+  if(!o.deleted)actions.append(el('button',{class:'primary',onclick:()=>requireLogin(()=>startEditing(o))},'Edit'));if(!o.deleted)actions.append(el('button',{class:'secondary',onclick:()=>requireLogin(()=>duplicateObject(o))},'Duplicate'));
+  actions.append(el('button',{class:'secondary',onclick:()=>{const box=$('#object-history');if(!box.hidden){state.historyToken++;box.hidden=true;}else loadHistory(o);}},'History'),el('button',{class:'secondary',onclick:()=>copyLink(o)},'Link'));
   meta.append(actions);body.append(meta);panel.replaceChildren(header,body,el('div',{class:'history-section',id:'object-history',hidden:true}));
   if(o.deleted)loadHistory(o);
 }
-function statusName(s){return {'sample':'Sample — invented data','unverified':'Needs verification','verified':'Verified','out-of-service':'Out of service'}[s]||s;}
+function statusName(s){return {'':'Status not set','working':'In working order','warning':'Warning','out-of-order':'Out of order','sample':'Sample — invented data','unverified':'Needs verification','verified':'Verified','out-of-service':'Out of service'}[s]||s;}
 async function copyLink(o){const link=location.origin+location.pathname+'#object='+encodeURIComponent(o.id);try{await navigator.clipboard.writeText(link);toast('Object link copied.');}catch{prompt('Copy this object link:',link);}}
 async function loadHistory(o) {
   const token=++state.historyToken,box=$('#object-history');if(!box)return;box.hidden=false;box.replaceChildren(el('h3',{},'Object history'),el('p',{class:'muted'},'Loading revisions…'));
@@ -234,13 +282,13 @@ async function loadHistory(o) {
   }catch(e){box.replaceChildren(el('p',{class:'error'},e.message));}
 }
 async function restoreObject(o, version) {
-  if(!await confirmNear(document.activeElement,'Restore revision '+version+' of “'+o.title+'”? This creates a new revision.',{title:'Restore revision?',accept:'Restore',cancel:'Cancel'}))return;
+  if(!await confirmNear(document.activeElement,'Restore revision '+version+' of “'+o.title+'”? This creates a new revision.'+(o.visibility==='shared'?' Restored content and attachments will be visible to everyone.':' The object will remain private.'),{title:'Restore revision?',accept:'Restore',cancel:'Cancel'}))return;
   try{const current=await api('/objects/'+o.id+'/restore',{method:'POST',body:{version:o.version,restore_version:version}});replaceObject(current);renderAll();loadHistory(current);toast('Revision restored.');}catch(e){toast(e.message);if(e.status===409)refresh();}
 }
 function replaceObject(o){const i=state.objects.findIndex(x=>x.id===o.id);if(i===-1)state.objects.push(o);else state.objects[i]=o;}
 function requireLogin(callback){if(state.session?.username){callback();return;}loginCallback=callback;openLogin();}
 function openLogin(){const accounts=state.config.auth_mode==='accounts';$('#login-title').textContent=accounts?'Sign in to edit':'Choose a display name';$('#login-description').textContent=accounts?'Use your facility-map account. Changes are attributed to your username.':'Local demo mode: this name labels your changes, but is not a verified identity.';$('#password-label').hidden=!accounts;$('#login-error').textContent='';$('#login-dialog').showModal();$('input[name=username]',$('#login-form')).focus();}
-function renderIdentity(){const name=state.session?.username;$('#identity-btn').textContent=name?name+' · Sign out':'Sign in to edit';const banner=$('#demo-banner');banner.replaceChildren(el('span',{class:'notice-dot'}),el('strong',{},'Prototype'),el('span',{},'Sample locations and values are illustrative.'+(state.config.auth_mode==='demo'?' Local demo identities are unverified.':'')));}
+function renderIdentity(){const name=state.session?.username;$('#identity-btn').textContent=name?name+' · Sign out':'Sign in to edit';}
 async function startEditing(o) {
   if(!await discardDraft())return;
   state.edit=true;state.exitEditAfterDraft=true;state.draft=clone(o);state.selected=o.id;updateToolbar();renderDetails();renderMap();
@@ -267,7 +315,7 @@ function renderEditor() {
 function collectDraft() {
   const form=$('#editor-form'), data=new FormData(form);
   const rows=(name,key)=>(data.get(name)||'').split('\n').filter(x=>x.trim()).map(line=>{const split=line.indexOf('|');if(split<1||!line.slice(split+1).trim())throw new Error('Use “label | '+(key==='url'?'address':'value')+'” for each '+name+' line.');return {label:line.slice(0,split).trim(),[key]:line.slice(split+1).trim()};});
-  return {...state.draft,title:data.get('title').trim(),category:data.get('category'),status:data.get('status'),description:data.get('description').trim(),tags:data.get('tags').split(',').map(t=>t.trim()).filter(Boolean),details:rows('details','value'),links:rows('links','url')};
+  return {...state.draft,title:data.get('title').trim(),category:data.get('category'),status:data.get('status')===null?(state.draft.status||''):data.get('status'),description:data.get('description').trim(),tags:data.get('tags').split(',').map(t=>t.trim()).filter(Boolean),details:rows('details','value'),links:rows('links','url')};
 }
 async function saveDraft(event) {
   event.preventDefault();if(state.busy)return;let data;
@@ -309,7 +357,7 @@ function finishDrawing() {
   if(type==='slot'){geometry=canonicalSlot(geometry);const m=slotMetrics(geometry);if(m.length<.1||m.r<.1){toast('Choose distinct end centres and a nonzero width.');state.drawing.pop();return;}}
   const preferred=type==='line'?'route':type==='point'?'air':'area';
   const cat=state.config.categories.find(c=>c.id===preferred)?.id||state.config.categories[0].id;
-  state.draft={title:'',category:cat,status:'unverified',description:'',tags:[],details:[],links:[],geometry};
+  state.draft={title:'',category:cat,status:'',description:'',tags:[],details:[],links:[],geometry};
   state.exitEditAfterDraft=false;state.tool=null;state.drawing=[];state.hover=null;updateToolbar();renderMap();renderDetails();
 }
 function mapPoint(event) {const p=$('#map').createSVGPoint();p.x=event.clientX;p.y=event.clientY;const q=p.matrixTransform($('#map').getScreenCTM().inverse());return [q.x,q.y];}
@@ -333,12 +381,12 @@ function mapMove(e) {
     const p=mapPoint(e),g=d.geometry;
     if(d.kind==='object'||(g.type==='circle'&&d.index===0)){
       let dx=p[0]-d.point[0],dy=p[1]-d.point[1];const [x0,y0,x1,y1]=geometryBounds(g);
-      dx=Math.max(-x0,Math.min(state.config.width-x1,dx));dy=Math.max(-y0,Math.min(state.config.height-y1,dy));
+      const b=editBounds();dx=Math.max(b[0]-x0,Math.min(b[2]-x1,dx));dy=Math.max(b[1]-y0,Math.min(b[3]-y1,dy));
       state.draft.geometry.points=g.points.map(q=>[q[0]+dx,q[1]+dy]);
     }else if(g.type==='circle')state.draft.geometry.points[1]=circleEdge(g.points[0],p);
     else if(g.type==='slot'){
       let next=clone(g),m=slotMetrics(g);
-      if(d.index<2){next.points[d.index]=[Math.max(m.r,Math.min(state.config.width-m.r,p[0])),Math.max(m.r,Math.min(state.config.height-m.r,p[1]))];next=canonicalSlot(next,m.r);}
+      if(d.index<2){next.points[d.index]=[Math.max(editBounds()[0]+m.r,Math.min(editBounds()[2]-m.r,p[0])),Math.max(editBounds()[1]+m.r,Math.min(editBounds()[3]-m.r,p[1]))];next=canonicalSlot(next,m.r);}
       else {next.points[2]=clamp(p);next=canonicalSlot(next);}
       state.draft.geometry=next;
     }else state.draft.geometry.points[d.index]=clamp(p);
@@ -388,7 +436,7 @@ async function loadLayerManager() {
   try {
     const data=await api('/layers');state.layerStats=data.layers;
     const active=data.layers.filter(c=>!c.deleted);
-    $('#layers-list').replaceChildren(...active.map(c=>el('div',{class:'layer-manager-row'},el('span',{class:'result-symbol',style:{'--color':c.color}},c.symbol),el('div',{class:'layer-manager-info'},el('strong',{},c.name),el('small',{},c.object_count+' objects'+(c.deleted_object_count?' · '+c.deleted_object_count+' recoverable':'')+' · revision '+c.version)),el('button',{class:'text-button',onclick:()=>editLayer(c)},'Edit'),el('button',{class:'text-button remove-layer',disabled:active.length<=1,title:active.length<=1?'Keep at least one layer':'Remove this layer',onclick:()=>removeLayer(c)},'Remove'))));
+    $('#layers-list').replaceChildren(...active.map(c=>el('div',{class:'layer-manager-row'},iconBadge(layerIcon(c),c.color),el('div',{class:'layer-manager-info'},el('strong',{},c.name),el('small',{},c.object_count+' objects'+(c.deleted_object_count?' · '+c.deleted_object_count+' recoverable':'')+' · revision '+c.version)),el('button',{class:'text-button',onclick:()=>editLayer(c)},'Edit'),el('button',{class:'text-button remove-layer',disabled:active.length<=1,title:active.length<=1?'Keep at least one layer':'Remove this layer',onclick:()=>removeLayer(c)},'Remove'))));
   }catch(e){$('#layers-list').replaceChildren(el('p',{class:'error'},e.message));}
 }
 async function discardLayerDraft(anchor=document.activeElement) {
@@ -406,13 +454,13 @@ async function editLayer(layer) {
   const d=state.layerDraft,container=$('#layer-editor');container.hidden=false;
   const form=el('form',{id:'layer-form',class:'layer-form',onsubmit:saveLayer});
   const aliases=el('input',{name:'aliases',value:d.aliases.join(', ')});
-  form.append(el('h3',{},layer?'Edit layer':'Add a layer'),labelField('Layer name',el('input',{name:'name',value:d.name,required:true,maxlength:100})),el('div',{class:'layer-field-row'},labelField('Colour',el('input',{name:'color',type:'color',value:d.color,required:true})),labelField('Marker symbol',el('input',{name:'symbol',value:d.symbol,required:true,maxlength:3}), 'One to three characters.')),labelField('Search aliases',aliases,'Separate aliases with commas. Objects in this layer inherit these search terms.'),el('p',{id:'layer-error',class:'error',role:'alert'}),el('div',{class:'dialog-actions'},el('button',{type:'button',class:'secondary',onclick:async e=>{await discardLayerDraft(e.currentTarget);}},'Cancel'),el('button',{type:'submit',class:'primary'},'Save layer')));
+  form.append(el('h3',{},layer?'Edit layer':'Add a layer'),labelField('Layer name',el('input',{name:'name',value:d.name,required:true,maxlength:100})),el('div',{class:'layer-field-row'},labelField('Colour',el('input',{name:'color',type:'color',value:d.color,required:true})),el('input',{type:'hidden',name:'symbol',value:d.symbol||'•'})),labelField('Default point icon',iconPicker(d.icon||DEFAULT_ICONS[d.id]||'information',value=>d.icon=value)),labelField('Search aliases',aliases,'Separate aliases with commas. Objects in this layer inherit these search terms.'),el('p',{id:'layer-error',class:'error',role:'alert'}),el('div',{class:'dialog-actions'},el('button',{type:'button',class:'secondary',onclick:async e=>{await discardLayerDraft(e.currentTarget);}},'Cancel'),el('button',{type:'submit',class:'primary'},'Save layer')));
   container.replaceChildren(form);$('input[name=name]',form).focus();
 }
 async function saveLayer(event) {
   event.preventDefault();if(state.busy)return;
   const values=new FormData(event.target),d=state.layerDraft;
-  const payload={name:values.get('name').trim(),color:values.get('color'),symbol:values.get('symbol').trim(),aliases:values.get('aliases').split(',').map(a=>a.trim()).filter(Boolean),version:d.version};
+  const payload={icon:d.icon||DEFAULT_ICONS[d.id]||'information',name:values.get('name').trim(),color:values.get('color'),symbol:values.get('symbol').trim(),aliases:values.get('aliases').split(',').map(a=>a.trim()).filter(Boolean),version:d.version};
   const submit=$('button[type=submit]',event.target);submit.disabled=true;state.busy=true;
   try {
     await api(d.id?'/layers/'+d.id:'/layers',{method:d.id?'PUT':'POST',body:payload});
@@ -454,11 +502,11 @@ function bindEvents(){
   $('#map').addEventListener('keydown',e=>{if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.8);}if(e.key==='-'){e.preventDefault();zoom(1.25);}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const [x,y,w,h]=state.view;setView([x+({'ArrowLeft':-.08,'ArrowRight':.08}[e.key]||0)*w,y+({'ArrowUp':-.08,'ArrowDown':.08}[e.key]||0)*h,w,h]);}});
   document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,dialog'))return;if(e.key==='Escape'&&state.tool){state.tool=null;state.drawing=[];renderMap();updateToolbar();}if(e.key==='Enter'&&state.tool){e.preventDefault();finishDrawing();}});
   window.addEventListener('beforeunload',e=>{if(draftIsDirty()||state.layerDraft){e.preventDefault();e.returnValue='';}});
-  $('#try-air').onclick=tryAir;$('#refresh-btn').onclick=()=>{if(state.draft){toast('Save or cancel your draft before refreshing.');return;}refresh();};
+  $('#refresh-btn').onclick=()=>{if(state.draft){toast('Save or cancel your draft before refreshing.');return;}refresh();};
   $('#activity-btn').onclick=showActivity;$('#activity-close').onclick=()=>$('#activity-dialog').close();$('#export-btn').onclick=exportData;
   $('#identity-btn').onclick=async()=>{if(state.session?.username){if(!await discardDraft())return;try{await api('/session',{method:'DELETE'});state.session=null;state.edit=false;state.explicitEdit=false;renderIdentity();renderDetails();renderMap();updateToolbar();toast('Signed out.');}catch(e){toast(e.message);}}else{loginCallback=null;openLogin();}};
   $('#login-cancel').onclick=()=>{loginCallback=null;$('#login-dialog').close();};
-  $('#login-form').onsubmit=async e=>{e.preventDefault();const form=e.target,data=new FormData(form),submit=$('button[type=submit]',form);submit.disabled=true;try{state.session=await api('/session',{method:'POST',body:{username:data.get('username'),password:data.get('password')}});$('#login-dialog').close();$('input[name=password]',form).value='';renderIdentity();const callback=loginCallback;loginCallback=null;if(callback)callback();else toast('Ready to edit as '+state.session.username+'.');}catch(err){$('#login-error').textContent=err.message;}finally{submit.disabled=false;}};
+  $('#login-form').onsubmit=async e=>{e.preventDefault();const form=e.target,data=new FormData(form),submit=$('button[type=submit]',form);submit.disabled=true;try{state.session=await api('/session',{method:'POST',body:{username:data.get('username'),password:data.get('password')}});$('#login-dialog').close();$('input[name=password]',form).value='';renderIdentity();if(state.session.must_change_password){loginCallback=null;return;}const callback=loginCallback;loginCallback=null;if(callback)callback();else toast('Ready to edit as '+state.session.username+'.');}catch(err){$('#login-error').textContent=err.message;}finally{submit.disabled=false;}};
   new ResizeObserver(()=>{if(state.config)resizeMap();}).observe($('#map-viewport'));
   window.addEventListener('hashchange',async()=>{const id=new URLSearchParams(location.hash.slice(1)).get('object');if(id){try{const o=await api('/objects/'+encodeURIComponent(id));replaceObject(o);selectObject(o,true);}catch(e){toast(e.message);}}});
 }
@@ -466,7 +514,7 @@ async function init(){
   bindEvents();
   try {
     state.config=await api('/config');state.categories=new Set(state.config.categories.map(c=>c.id));state.session=await api('/session');renderIdentity();
-    const img=$('#plan-image');img.addEventListener('load',()=>$('#map-loading').hidden=true);img.addEventListener('error',()=>{$('#map-loading').textContent='The plan could not load. Check static/assets/plan.svg.';});
+    const img=$('#plan-image');img.addEventListener('load',()=>$('#map-loading').hidden=true);img.addEventListener('error',()=>{$('#map-loading').textContent='The plan could not load. Check the selected floor drawing.';});
     // A separate image confirms loading even if SVG image events are inconsistent.
     const check=new Image();check.onload=()=>$('#map-loading').hidden=true;check.onerror=()=>$('#map-loading').textContent='The facility plan could not load.';check.src=state.config.plan_url;
     await refresh();
@@ -475,3 +523,10 @@ async function init(){
   }catch(e){$('#map-loading').textContent='Start the Python server and open http://127.0.0.1:8000.';$('#sync-status').textContent='Disconnected';toast(e.message);}
 }
 // v03.js adds the upgraded workflows, then starts the application.
+
+// Prefer short, readable metric lengths and never exceed five metres.
+function readableScale(maxMetres){
+ if(!Number.isFinite(maxMetres)||maxMetres<=0)return null;
+ const max=Math.min(5,maxMetres),power=10**Math.floor(Math.log10(max));
+ return [5,2,1].map(n=>n*power).find(n=>n<=max)||power;
+}

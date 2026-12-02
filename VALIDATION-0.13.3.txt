@@ -1,0 +1,25 @@
+FREIA 0.13.3 — 2026-11-25
+104 Python unit/integration tests and 21 JavaScript suites passed.
+All shipped JavaScript passed node --check.
+
+New gallery controller checks cover side-arrow navigation, header counter
+placement, first/last bounds, main-photo ordering and identity-change closure.
+Existing badge expectations were updated for the new white-backed prohibition
+motif. The tooltip and restriction field are preserved.
+
+Browser QA with disposable authenticated data at 1363x936 CSS pixels:
+- Main photo and four-column thumbnail row both measured 251 px wide; the main
+  image no longer has a maximum height and uses the processed original.
+- Access badge consists of a white backing, red ring and red descending slash.
+- Enlarged viewer shows Photo n/N, side arrows and caption; no bottom navigation
+  row remains. Header measured 56 px, about one-third shorter than before.
+- Portrait (300x1000), landscape and wide (1600x300) photos fit with object-fit:
+  contain. Dialog and body scrollHeight equalled clientHeight, including a
+  280-character caption (no vertical overflow).
+- Left/Right keyboard navigation updated the counter; the next arrow was disabled
+  at 6/6. Close X returned to the object panel.
+- Changelog scrolled 2552 px with its 56 px header/close button still visible.
+
+No database migration or plan/coordinate changes. Default floor assets and floor
+registration are unchanged. Tests use disposable data only. Windows rendering,
+mobile-size viewports and physical printing were not exercised in this round.

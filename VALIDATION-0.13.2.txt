@@ -1,0 +1,29 @@
+FREIA 0.13.2 — 2026-11-25
+104 Python unit/integration tests passed; 20 JavaScript suites passed.
+All shipped JavaScript passed node --check.
+
+New controller checks cover fixed grid-cell label centres, natural edge clipping,
+idempotent dialog layout, preserved close callbacks/form controls, photo headers,
+and untouched decision/forced-password flows. Earlier grid tests were updated
+for intentionally replaced edge-squeezing behaviour.
+
+Browser QA with disposable data:
+- Changelog scrolled 2434 px while its close X stayed at the same screen Y=63.8;
+  the button closed the dialog without scrolling back.
+- Six photos fit into four equal 58.25 px columns, with 43.7 px thumbnails and
+  zero card border. The enlarged gallery advanced correctly to photo 2/6.
+- The hand was white fill/no outline on black, with a 2.2 px upper margin and
+  2.4 px lower margin inside an 18 px badge.
+- Map setup scrolled internally, retained its visible X, and Minimize/Return/
+  Cancel worked. Print preview opened with its map and controls after wrapping.
+- Grid columns 1–5 were at their fixed expected centres (125,175,225,275,325),
+  with separate clipping paths for row and column labels.
+- Photo editing retained two usable columns and all six caption fields.
+- Browser was refreshed against the final build after default artwork was restored.
+
+The low-priority default-plan rotation was deferred: the two drawings have
+separate source origins and registration offsets, so independent rotations would
+disturb shared alignment. Bundled SVGs and floors.json are byte-for-byte unchanged
+from v0.13.1. Uploaded plans, object coordinates and stored map setup are unchanged.
+No live database migration is included. Browser testing used Chrome/Linux;
+Windows-specific rendering and physical printing were not exercised.

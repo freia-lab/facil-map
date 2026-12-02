@@ -1,0 +1,28 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {environment}=require('./dom_stub.cjs'),env=environment(),ctx=env.context;ctx.document.body=ctx.document.root;
+for(const name of ['icons','app','v03','v04','v06','v07','v08','v081','v09','v10','v11','v12'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/'+name+'.js'),'utf8').replace(/\ninit\(\);\s*$/,''),ctx);
+const run=s=>vm.runInContext(s,ctx),value=s=>JSON.parse(run('JSON.stringify('+s+')'));
+run(`state.config={auth_mode:'accounts',width:1440,height:720,workspace_bounds:[-720,-720,2160,1440],categories:[{id:'air',name:'Air',color:'#168ca5',icon:'water',aliases:[],version:1}],floors:[{id:'ground',name:'Ground Floor',plan_url:'/g.svg'},{id:'upper',name:'Upper Floor',plan_url:'/u.svg'}],map_settings:{metres_per_pixel:.04,grid_origin:[100,80],landmarks:[]}};state.session={username:'owner'};state.categories=new Set(['air']);state.view=[0,0,800,400];state.floor='ground';const a={id:'one',version:1,title:'Air one',description:'',category:'air',status:'working',permission_required:true,tags:[],details:[],links:[],photos:[],documents:[],external_id:'ONE',floor_id:'ground',visibility:'shared',owner:'owner',geometry:{type:'point',points:[[130,110]]}};const b={...clone(a),id:'two',floor_id:'upper'};state.objects=[a,b];state.query='';state.searchAll=true;renderMap();`);
+assert.deepEqual(value('visibleObjects().map(o=>o.id)'),['one']);assert.deepEqual(value('matchedObjects().map(o=>o.id)'),['one']);
+run("state.query='   '");assert.equal(run('visibleObjects().length'),1);assert.equal(run('matchedObjects().length'),1);
+run("state.query='Air'");assert.equal(run('visibleObjects().length'),2);assert.equal(run('matchedObjects().length'),2);
+assert.deepEqual(value('displayPoint([130,110])'),[30,30]);assert.deepEqual(value('storedPoint([-25,30])'),[75,110]);
+run('state.pointer=[130,110];renderOverlay()');assert.match(env.get('#map-status').textContent,/X: 30.0 px, 1.20 m · Y: 30.0 px, 1.20 m/);
+run('state.view=[10,5,400,200];renderOverlay()');assert.match(env.get('#map-status').textContent,/X: 30.0 px, 1.20 m/);
+run('beginDraft(a,true)');assert.equal(run('draftIsDirty()'),false);const x=env.get('#editor-form').querySelectorAll('[data-coordinate]')[0];assert.equal(Number(x.value),30);x.value='75';x.onchange();assert.deepEqual(value('state.draft.geometry.points[0]'),[175,110]);
+x.value='';x.onchange();assert.equal(Number(x.value),75);assert.deepEqual(value('state.draft.geometry.points[0]'),[175,110]);
+run('state.draft.geometry.points[0][0]=150;syncGeometryFields()');assert.equal(Number(x.value),50);
+run("clearDraft();const line={...clone(a),geometry:{type:'line',points:[[130,110],[160,110],[180,130]],segment_floors:['ground','upper']}};beginDraft(line,true)");
+const lx=env.get('#editor-form').querySelectorAll('[data-coordinate]')[0];assert.equal(Number(lx.value),30);lx.value='90';lx.onchange({target:lx});assert.equal(run('state.draft.geometry.points[0][0]'),190);
+assert.deepEqual(value('a.geometry.points'),[[130,110]],'stored source geometry was never shifted');
+// Cell centres remain fixed as clipped labels move offscreen.
+assert.equal(value('gridLabelPositions(0,5,0,50,49,280,()=>10,4)')[0][0],1);
+const labels=value('gridLabelPositions(2,20,0,10,25,200,()=>12,4)');assert.equal(labels[0][0],2);
+for(let i=1;i<labels.length;i++)assert.ok(labels[i][1]-labels[i-1][1]>=16);
+assert.deepEqual(value('gridLabelPositions(0,3,0,50,0,160,()=>10,4).map(p=>p[0])'),[0,1,2]);
+run('clearDraft();state.selected=a.id;renderDetails()');assert.equal(env.get('#detail-panel').querySelectorAll('.property-group').length,0);assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,0);assert.ok(env.get('#detail-panel').querySelector('.property-actions'));
+run("a.status='warning';renderDetails()");assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,1);
+run("a.status='';renderDetails()");assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,0);
+run('const marker=permissionMarker(a,1)');assert.equal(run("marker.querySelector('title').textContent"),'Air one — Unauthorized access not permitted');assert.equal(run("marker.querySelector('circle').getAttribute('fill')"),'white');
+const css=fs.readFileSync(path.join(__dirname,'../static/v12.css'),'utf8');assert.match(css,/stroke-dasharray:0 5/);assert.match(css,/stroke-linecap:round/);
+clearTimeout(run('toastTimer'));console.log('PASS: empty cross-floor search scope, origin conversion/editing, unchanged geometry, grid edge labels, conditional view fields and access badge.');

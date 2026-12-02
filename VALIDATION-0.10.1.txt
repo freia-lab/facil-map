@@ -1,0 +1,16 @@
+FREIA v0.10.1 — validation, 2026-11-10
+67 Python tests and 14 JavaScript controller suites pass. All static JS syntax
+checks pass. Added UI coverage for scale thresholds, print layout/calibration
+applicability, selected card rendering, collapsed layer tree and aggregate counts,
+and parent-prefilled child creation/inheritance. Extended HTTP coverage verifies
+alphabetical user names for authenticated viewers and no account-directory
+exposure to anonymous viewers. Existing 0.10 privacy/batch/history tests pass.
+Browser QA in an isolated temporary demo database confirms root-only management,
+child expansion, Add child parent preset and inheritance; index-mode disabled
+checkboxes; 9 px export action gaps; object editor leaves focus on BODY rather
+than Name; selected-object cards and print-selector spacing were inspected.
+Scale helper is shared between map and print. Print layouts, metric calibration,
+object coordinates and server deletion semantics remain unchanged.
+No actual user accounts or user databases were changed. Native print pagination
+and physical printers were not tested. No Docker build or schema migration.
+Temporary preview scripts, package.json, runtime data and caches are excluded.

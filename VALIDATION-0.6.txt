@@ -1,0 +1,15 @@
+Version 0.6 — 2026-11-02
+
+36 Python tests passed: prior regressions plus real HTTP document authorization,
+file validation/download, replacement and historical recovery, backup/restore,
+thickness variants, legacy default replacement and uploaded-plan preservation.
+Six JS suites passed, including new Icon-first editing, hidden status retention,
+attachment duplication, metric cursor, solid bars, action order and History toggle.
+JavaScript syntax and archive integrity checks passed.
+
+Browser smoke check on disposable data verified new bundled ground plan, version,
+no banner/assembly label, action order/History toggle, Icon-first editor and no
+status field, document upload controls, empty-map deselection, Plan Lines change,
+setup minimize/restore, calibration saving, solid bars and consecutive grid numbers.
+Document binary uploads/replacement were tested via HTTP rather than the browser
+file picker. Docker build was not run. No runtime data or QA account is packaged.

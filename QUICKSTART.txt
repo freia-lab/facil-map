@@ -1,4 +1,4 @@
-FREIA FACILITY MAP — PROTOTYPE 0.4.2
+FREIA FACILITY MAP — VERSION 0.13.3
 
 1. Extract the ZIP fully.
 2. Requires Python 3.10+. Windows: double-click start-windows.bat.
@@ -12,7 +12,7 @@ UPGRADING? Read UPDATING.txt first and preserve your complete data folder.
 TRY IT
 Search pressurized air and click a sample point.
 Switch floors: the view stays fixed; the upper floor initially has no objects.
-Choose a theme, including Solarized light, and a separate plan treatment.
+Open Settings for App Theme, Plan Theme and line thickness choices.
 Sign in, enable Edit mode, then select an object to edit it immediately.
 Add a photo and Save. Changed drafts show an Unsaved changes indicator.
 Import offers a CSV template and a preview before applying any changes.
@@ -25,3 +25,169 @@ See README.md for accounts, hosting, backups, recovery, and performance tests.
 
 Map setup requires an administrator account. See UPDATING.txt to assign one.
 Calibration enables the 2 m grid, scale bar and distance tool.
+
+Edit a point → Icon → choose an icon → Save object.
+Manage layers → Edit → Default point icon sets the inherited appearance.
+
+Cropped plan backgrounds fit automatically. Use Show whole plan to refit.
+
+Document uploads: Edit → Attach Documents → Save object.
+Map setup can be minimized to inspect landmarks.
+Plan Lines / Object Lines are saved browser display preferences.
+
+ACCOUNTS MODE
+Use your username → Account to change your password.
+Administrators: Account → Manage users to add, reset, promote or deactivate.
+New/reset passwords must be changed before editing.
+Designate the first administrator using --set-role USERNAME --role admin.
+Existing account passwords and administrator assignments remain intact.
+Use HTTPS for shared access. See README.md for setup and recovery commands.
+
+LINES ACROSS FLOORS
+Edit mode → Line → draw at least two vertices → Continue on Upper/Ground Floor.
+Draw the next section, then Finish shape and Save object.
+Existing line: Edit → Line sections → destination floor → Continue line.
+Finish section, then Save object. Cancel section discards just the new section.
+Other-floor sections are dashed; displayed-floor sections are solid.
+Advanced position fields include a Next floor selector per segment.
+
+
+VERSION 0.8.1 — MAP CONTROLS AND CHANGELOG
+The current-floor button switches directly to the other floor while retaining
+zoom and position. Map setup sits beside it and remains administrator-only.
+Normal draft-change checks and multi-floor line continuation remain in effect.
+The Symbols button beside Labels switches between the existing icon markers and
+compact coloured dots. It is remembered in this browser and does not change
+stored icons, layers, object data or exports. Dot markers retain a 32 px hit area.
+Click the version number at the top to open release history; Escape or the close
+button dismisses it. This release requires no database migration. Restart and
+hard-refresh the browser after updating as usual.
+
+
+VERSION 0.9 — PRIVATE OBJECTS (ACCOUNTS MODE)
+Create or duplicate an object → Save privately, or Save and publish for everyone.
+Use Show objects to filter shared/private records. My private objects lets you
+review records, select any/all and Publish selected in their current layers.
+Publishing cannot be undone. Shared object edits remain shared.
+Private objects and files require an authenticated account; demo names do not
+provide privacy. See README.md for history, imports, backups and access rules.
+
+
+VERSION 0.9.1
+Delete is right-aligned beside Save and Cancel. Hold Delete for 1.5 seconds
+(mouse/touch or Space/Enter), then confirm in the existing dialog. Releasing
+early, leaving the button, or losing focus resets the progress.
+Unsaved duplicates support direct dragging and Advanced coordinate edits; either
+operation finishes initial placement mode. The original object is unchanged.
+No database migration. Preserve data, restart and Ctrl+F5 after upgrading.
+
+
+## Version 0.10 — Selection, printing, sublayers and Trash
+
+Select mode lets clicks toggle membership and drags select intersecting objects.
+Ctrl-click (Command-click on macOS) adds/removes objects; Shift-drag temporarily
+box-selects. Ctrl-drag adds to the set. Click normally to return to a single
+object. Escape clears a selection outside text fields/dialogs. Floor switches
+preserve selection; layer, privacy or search filters prune hidden records.
+The selection toolbar shows total and per-floor counts (a route is one object).
+Starting an object edit clears the batch selection. Save/cancel unfinished edits
+before selecting other records. Box selection uses displayed shapes, including
+visible dashed route portions; rounded slot boundaries use a sampled outline.
+
+Selection toolbar → Export offers selected CSV or JSON. CSV retains visibility,
+coordinates and layer paths; JSON includes only selected records and their
+accessible histories/asset metadata. Files themselves are not included.
+
+Hold Delete for ONE SECOND (button or keyboard), then confirm. The keyboard
+shortcut works on a selected object, saved object draft, or multiple selection;
+it is ignored in text fields, contenteditable elements and dialogs. Release early,
+leave the button or switch focus/window to cancel. Keyboard auto-repeat does not
+restart or repeat deletion. Bulk delete checks all versions in one transaction;
+if any record changed, nothing is deleted. Records remain recoverable in Trash.
+
+Print opens a preview with visible/search-matching objects on the current floor,
+selected objects plus a numbered index, or one sheet per selected object.
+Cross-floor selections create separate floor maps; multi-floor object sheets
+show both floors. Choose whole-floor/current-view/fit-to-objects bounds, labels,
+grid lines, scale bar, properties, photos and document names. The print theme is
+light regardless of display theme. Paper size/orientation and Save as PDF are
+chosen in the browser print dialog. Scale bars reflect calibration; maps fit to
+paper and are not a guaranteed fixed reproduction ratio. Long properties/photos
+may continue onto more pages. A changed object requires refresh/review before
+printing. No server PDF generator or new runtime dependency is introduced.
+
+Manage layers → Add/Edit → Parent layer builds a tree. Each object belongs directly
+to one layer and indirectly to its ancestors. Parent visibility toggles its branch;
+partial visibility is shown with an indeterminate checkbox. Expand/collapse is
+independent of visibility. Colour/icon inheritance can be enabled or overridden;
+new sublayers default to inheritance. Full paths appear in object pickers and CSV.
+Layer names remain unique across the tree. Cycles are rejected. When deleting a
+parent, its direct records and child layers move to the chosen destination; a
+descendant cannot be that destination. Move children first for another arrangement.
+Existing layers remain top-level until explicitly reorganised. No bulk data rewrite.
+
+Trash lists all accessible deleted objects, newest first, with 50 rows per page.
+Search/filter by name/content, floor, layer, deleting user and date. Select all
+matching spans all pages. Restore selected checks the whole batch and keeps IDs,
+properties, visibility and attachment references. Removed original layers follow
+their configured successor. Private objects remain owner-only, including Trash.
+There is no automatic permanent erasure and no Empty Trash action. Full server
+backups retain all deleted/private records and layer definitions.
+
+Upgrade with the usual complete data backup, server restart and Ctrl+F5 in ALL
+browsers. No database schema migration is needed; parent/inheritance metadata is
+stored with layer revisions. Preserve a complete backup before any downgrade.
+HTTPS is intentionally unchanged pending discussion with IT.
+
+
+VERSION 0.10.1 — INTERFACE REFINEMENTS
+Selected objects now use the same icon/title/metadata cards as search results.
+Export action buttons and Trash selection/page controls have consistent spacing.
+Print selectors have label spacing and suppress pointer-only focus highlights;
+keyboard focus indicators remain. Unsupported checkboxes are disabled and greyed
+out without losing their saved choices: index mode uses fixed number labels,
+map/index modes omit per-object properties/photos/attachment names. Grid and
+scale options require calibration.
+Map and printed scale bars prefer 5 m, 2 m and 1 m. At very close zoom, smaller
+1/2/5-series steps prevent a scale bar from overflowing. Calibration and map
+coordinates do not change.
+Layer management opens with top-level layers only. Expand a row to reveal its
+children. Counts include descendants; Add child presets that row as parent and
+enables inheritance. Existing layer permissions and reassignment rules remain.
+Trash's Deleted by selector sorts usernames alphabetically and includes inactive
+accounts for signed-in accounts-mode viewers, plus accessible historical deleting
+names. Anonymous/demo viewers only receive names from accessible deleted records;
+private record contents and account administration fields are not exposed.
+Object editors no longer focus Name automatically. Layer editors retain their
+existing keyboard behaviour. No database migration or new runtime dependency.
+Upgrade as usual: preserve data, restart and Ctrl+F5 in all browsers.
+
+VERSION 0.11 — BATCH EDITING, STATUS, MEASUREMENT AND ACCOUNTS
+- Select objects, choose Edit selected, enable fields and Review changes.
+  Mixed-value replacements need an explicit confirmation before Apply changes.
+- Status replaces the former verification field: In working order, Warning,
+  Out of order. Old verification values initially have no operational status.
+- Measure: choose Polyline or Polygon, click vertices, Finish (or Enter).
+  Segment lengths and total/perimeter/area are shown. Escape exits.
+- Normal single selection works for all selected-object print layouts.
+- Administrators can edit usernames and permanently remove accounts in Manage
+  users. Removal deletes their private objects, including Trash, after review.
+- The update banner announces future deployments and offers a guarded Refresh.
+  This first upgrade still needs one manual refresh to install that feature.
+
+VERSION 0.11.1
+Apply batch edits directly; only replacing mixed values needs confirmation.
+Hide all is beside Show all. Measure opens Line; two points complete it, and
+the next click starts another. Polyline/Polygon: Enter or Escape finishes a
+valid drawing; Escape when idle closes tools. Invalid drawings are discarded
+with Escape while keeping tools open. Use the top-bar Print button.
+
+VERSION 0.12
+- With the map focused, Ctrl/Command+A selects visible matching objects.
+- Search all floors shows hollow/dashed other-floor hits with floor arrows.
+  Click normally to visit that floor; Ctrl-click collects without switching.
+- Permission required is a handling notice independent of operational status.
+- Badges toggles status/permission notices. Private padlocks always remain.
+- Properties use collapsible groups. Photos have a main preview, thumbnails,
+  captions, a counter and Previous/Next controls in the larger viewer.
+- Measurements can start anywhere on the visible map surface.

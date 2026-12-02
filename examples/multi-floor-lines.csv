@@ -1,0 +1,2 @@
+﻿external_id,name,floor,layer,shape,coordinates,segment_floors,description
+CABLE-EXAMPLE-01,Example multi-floor cable,ground,Routes,line,"(300,200),(450,200),(450,300),(700,300)",ground | upper | upper,Illustrative coordinates only. Replace before importing.

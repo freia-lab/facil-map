@@ -1,0 +1,35 @@
+FREIA v0.8 — validation, 2026-11-03
+
+50 Python tests and nine JavaScript controller suites pass.
+All static JavaScript syntax checks pass.
+
+New Python/HTTP coverage: optional per-segment floor IDs, canonical single-floor
+normalization, invalid assignments/zero-length edges/vertex limits, persistence,
+optimistic conflicts, delete/restore, JSON and CSV export, database backup/restore,
+CSV round trips, optional-column data-loss protection and stale import rejection.
+Actual HTTP creation, export and reviewed import round-trip pass with normal
+server authorization; unauthenticated creation is rejected.
+
+Controller coverage: solid/dashed swaps, shared transition markers, floor-aware
+search/selection/handles, movement limited to displayed-floor vertices, retained
+unsaved properties and camera on floor changes, append finish/cancel and protected
+unfinished sections, preserved duplication geometry, safe removal of end sections,
+geometry conflict review, drawing through multiple floors and saving on the active
+floor. Older suites cover points, icons, photos/documents, map setup, grid, account
+management, themes, import/export, and other existing shape behaviors.
+
+Browser QA using an isolated temporary database/authentication fixture: selected
+and edited an existing two-floor route, retained a name edit while switching
+floors, confirmed solid/dashed attributes swapped, added a ground-floor section
+and saved revision 2; drew a new Ground→Upper line through the actual map toolbar,
+saved revision 1, reloaded it, removed its last section (returning to Ground), then
+cancelled/discarded and confirmed the saved multi-floor geometry remained. The
+shared legend and transition markers were inspected. Browser extension telemetry
+errors were unrelated to application code. Real sign-in authorization is covered
+by the existing account HTTP tests rather than the UI fixture.
+
+QA data, authentication fixture and preview configuration are excluded from ZIP.
+No live installation or user data was modified. No database bulk migration is
+needed; existing ordinary lines preserve their original representation.
+Docker image not built; existing wildcard static copy includes v08.js/v08.css.
+Refresh all browser clients after upgrading the server before editing these lines.

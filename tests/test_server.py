@@ -42,7 +42,7 @@ class StorageTests(unittest.TestCase):
         self.assertIn(409,results)
         self.assertEqual(len(self.store.history(self.sample['id'])),2)
     def test_validation_and_passwords(self):
-        invalid=[{'geometry':{'type':'point','points':[[float('nan'),1]]}}, {'links':[{'label':'Bad','url':'javascript:alert(1)'}]}, {'links':[{'label':'Bad','url':'//evil.example/path'}]}, {'geometry':{'type':'point','points':[[-1,4]]}}, {'geometry':{'type':'rectangle','points':[[1,1],[1,10]]}}, {'geometry':{'type':'polygon','points':[[0,0],[1,1],[2,2]]}}, {'geometry':{'type':'line','points':[[1,1],[1,1]]}}]
+        invalid=[{'geometry':{'type':'point','points':[[float('nan'),1]]}}, {'links':[{'label':'Bad','url':'javascript:alert(1)'}]}, {'links':[{'label':'Bad','url':'//evil.example/path'}]}, {'geometry':{'type':'point','points':[[-721,4]]}}, {'geometry':{'type':'rectangle','points':[[1,1],[1,10]]}}, {'geometry':{'type':'polygon','points':[[0,0],[1,1],[2,2]]}}, {'geometry':{'type':'line','points':[[1,1],[1,1]]}}]
         for patch in invalid:
             with self.subTest(patch=patch),self.assertRaises(APIError):validate_object({**self.sample,**patch})
         self.store.create_user('piotr','a valid password ')
@@ -95,10 +95,10 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request('POST','/api/session',{'username':'x'},{'Origin':'https://evil.example'})[0],403)
         self.assertEqual(self.request('POST','/api/session',{'username':'x'},{'Sec-Fetch-Site':'cross-site'})[0],403)
         self.assertEqual(self.request('POST','/api/session',{'username':'x'},{'Content-Type':'text/plain'})[0],415)
-        status,svg,headers=self.request('GET','/assets/plan.svg',extra={'Accept-Encoding':'gzip'})
+        status,svg,headers=self.request('GET','/assets/ground.svg',extra={'Accept-Encoding':'gzip'})
         self.assertEqual(status,200);self.assertEqual(headers['Content-Encoding'],'gzip')
         import gzip
-        self.assertIn(b'viewBox="80 220 1440 720"',gzip.decompress(svg))
+        self.assertIn(b'viewBox="-20 -5 1179.9999 440.00002"',gzip.decompress(svg))
     def test_layer_http_create_edit_remove_and_config(self):
         definition={'name':'Cooling water','color':'#217da1','symbol':'W','aliases':['kylvatten']}
         self.assertEqual(self.request('POST','/api/layers',definition)[0],401)

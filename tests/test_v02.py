@@ -84,7 +84,7 @@ class Revision02Tests(unittest.TestCase):
             edited=self.store.mutate('Piotr','update',obj['id'],data={**obj,'title':'Updated curved object'},version=1)
             restored=self.store.mutate('Piotr','restore',obj['id'],version=2,restore_version=1)
             self.assertEqual(restored['geometry'],obj['geometry'])
-        for geometry in [{'type':'circle','points':[[10,10],[60,10]]},{'type':'circle','points':[[100,100],[100,100]]},{'type':'slot','points':[[10,10],[200,10],[100,30]]},{'type':'slot','points':[[100,100],[200,100],[150,100]]},{'type':'slot','points':[[100,100],[100,100],[150,150]]}]:
+        for geometry in [{'type':'circle','points':[[-710,10],[-660,10]]},{'type':'circle','points':[[100,100],[100,100]]},{'type':'slot','points':[[10,-710],[200,-710],[100,-690]]},{'type':'slot','points':[[100,100],[200,100],[150,100]]},{'type':'slot','points':[[100,100],[100,100],[150,150]]}]:
             with self.subTest(geometry=geometry),self.assertRaises(APIError):validate_object({**self.air,'geometry':geometry})
 
 class TimeoutTests(unittest.TestCase):

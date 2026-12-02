@@ -1,0 +1,6 @@
+Version 0.5.1 — 2026-10-30
+
+33 Python regression tests pass, including HTTP upload/retrieval of empty
+definitions and rejection of populated definitions and unsupported content.
+The supplied FREIA_Hall_Ground_Floor_v0.1_20261030.svg passes clean_svg;
+all 2337 path geometries are retained. No UI changes; no browser check needed.

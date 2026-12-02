@@ -1,0 +1,13 @@
+Version 0.5.2 — 2026-10-30
+Based on latest Library 0.5.1 archive, version 7.
+
+All 33 Python tests passed, including the 0.5.1 empty-defs regression.
+Five JS suites passed: prior geometry/editor/icon regressions plus new cropped
+and rotated bounds, current-floor fit centering, unchanged floor-switch camera,
+legacy outlier access, preview/cancel dimensions and pan bounds.
+JavaScript syntax check and ZIP integrity passed.
+
+Browser preview verification could not be completed: the first connection was
+refused; the resulting error tab could not be observed under the browser policy.
+No browser visual verification is claimed. Docker build was not run.
+Only disposable QA data was used. No runtime database or QA fixture is packaged.

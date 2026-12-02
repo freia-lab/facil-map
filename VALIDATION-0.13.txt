@@ -1,0 +1,30 @@
+FREIA 0.13.0 — 2026-11-24
+93 Python unit/integration tests passed; 18 JavaScript suites passed.
+All shipped JavaScript passed node --check.
+After final backup/editor refinements, the 9 backup/API tests and the affected
+v0.12/v0.13 JavaScript suites passed again.
+
+New coverage: hourly daily refresh and restart freshness, three-calendar-day
+retention, offline gaps, failed-copy/replacement preservation, photo manifest
+recovery (including history-only references), manual re-backup of restored data,
+photo pool retention/cleanup, concurrent SQLite write-lock coordination,
+background worker lifecycle, corrupt retained snapshot protection, and protected
+administrator status/non-served backup paths.
+
+Frontend coverage: relative cursor pixels/metres independent of zoom, point and
+multi-floor-line vertex conversion, invalid-entry reversion, unchanged source
+geometry, clipped grid labels/collision spacing, blank/whitespace cross-floor
+scope in map/list, conditional status/section visibility and access badge text.
+
+Browser QA with disposable authenticated data: Settings shows successful automatic
+backup; working status and view-only geometry/record sections absent; access
+notice and red hand visible; editor guidance-to-notice gap measured at 10 px;
+vertex edited to relative X=211 saved and reopened as 211.000 (raw map X=311);
+blank Search all floors showed zero inactive-floor objects, nonblank search
+showed the upper-floor hit with a dotted outline (round caps); full-extent grid
+included column 1 and row A. No application console errors observed.
+
+Windows-specific filesystem behavior has not been executed on a Windows host.
+Snapshot publication closes SQLite/files before atomic replacement; restore
+continues to require a stopped server. Actual deployment/data upgrades remain
+with the operator; QA uses temporary data and no real user database.

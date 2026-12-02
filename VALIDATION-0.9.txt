@@ -1,0 +1,35 @@
+FREIA v0.9 — validation, 2026-11-04
+
+62 Python tests and 11 JavaScript controller suites pass. All static JavaScript
+syntax checks pass. Targeted privacy/layer tests and the private UI controller
+were rerun after final layer-successor and pan-render optimization changes.
+
+New server coverage: owner/other/admin/anonymous object isolation; guessed IDs
+for reads, histories, update/delete/restore and stale-version errors; hidden
+activity, layer counts, sync tokens, JSON/CSV exports and import-batch filenames;
+atomic version-checked batch publishing; permanent publication and safe restores;
+private photos, thumbnails, document downloads, no-store headers and forged
+asset-reference denial; removed private attachments stay private; CSV visibility
+round trips, reserved IDs and transition rejection; layer removal without owner
+or visibility loss; demo-name impersonation rejection; ownership forgery; full
+backup/restore; idempotent migration with existing records/assets kept shared.
+
+New UI controller coverage: Shared/Private/Both scope; private map/list badges;
+private duplication defaults; save labels and immediate-publish availability;
+publishing list/selection state; account-change content purge and late-response
+rejection; demo restrictions. Existing multi-floor route, geometry, calibration,
+accounts, attachment, theme, import/conflict and camera tests continue to pass.
+
+Browser QA used an isolated account/database fixture with illustrative records:
+private filtering and publication panel; Select all and confirmation; successful
+publication removing the record from the private list; duplication of a shared
+record, placement, Save privately, and resulting private badges; reload; equal
+computed background/border/text colours on Ground and Upper Floor toggle states.
+The map, private draft controls, lock marker and publishing panel were visually
+inspected. No real users or user databases were changed.
+
+Migration adds ownership/visibility and asset grants; no new runtime dependency.
+Docker COPY includes privacy.py; Docker image was not built in this environment.
+Temporary preview fixture, package.json, runtime databases, caches and credentials
+are excluded from the ZIP. Full backups retain all private content; application
+administrators receive no cross-user private-data access through the API.

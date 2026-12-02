@@ -10,6 +10,11 @@ from server import APIError, FLOORS, WIDTH, HEIGHT, now
 
 def initialize(store):
     with store.connect() as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='map_settings'").fetchone() and not db.execute("SELECT 1 FROM sqlite_master WHERE name='documents'").fetchone():
+            import sqlite3
+            target=store.path.with_name(store.path.stem+'.pre-v0.6.sqlite3')
+            if not target.exists():
+                with sqlite3.connect(target) as backup:db.backup(backup)
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='map_settings'").fetchone():
             import sqlite3
             target=store.path.with_name(store.path.stem+'.pre-v0.4.sqlite3')
@@ -20,8 +25,16 @@ def initialize(store):
           CREATE TABLE IF NOT EXISTS map_settings(version INTEGER PRIMARY KEY,payload TEXT NOT NULL,actor TEXT NOT NULL,changed_at TEXT NOT NULL);''')
         if not db.execute('SELECT 1 FROM map_settings').fetchone():
             data={'metres_per_pixel':None,'calibration':None,'grid_origin':[0,0],'landmarks':[],
-              'floors':[{**f,'transform':[1,0,0,1,0,0],'image_width':WIDTH,'image_height':HEIGHT} for f in FLOORS]}
+              'floors':[{'transform':[1,0,0,1,0,0],'image_width':WIDTH,'image_height':HEIGHT,**f} for f in FLOORS]}
             db.execute('INSERT INTO map_settings VALUES (1,?,?,?)',(json.dumps(data),'System',now()))
+
+        for row in db.execute('SELECT version,payload FROM map_settings').fetchall():
+            data=json.loads(row['payload']);changed=False
+            for f in data['floors']:
+                if f['plan_url']=='/assets/plan.svg':
+                    source=next(x for x in FLOORS if x['id']==f['id']);f.update({k:source[k] for k in ('plan_url','image_width','image_height','transform')});changed=True
+            if changed:db.execute('UPDATE map_settings SET payload=? WHERE version=?',(json.dumps(data),row['version']))
+        db.execute('CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL)')
 
 
 def current(store,version=None):
@@ -33,7 +46,7 @@ def current(store,version=None):
 
 def is_admin(handler):
     session=handler.session()
-    if not session:return False
+    if not session or session.get('must_change_password'):return False
     if handler.server.auth=='demo':return True
     with handler.server.store.connect() as db:return bool(db.execute('SELECT 1 FROM admin_users WHERE username=?',(session['username'],)).fetchone())
 
@@ -54,6 +67,12 @@ def clean_svg(raw):
     try:root=ET.fromstring(raw)
     except ET.ParseError:raise APIError(400,'Invalid SVG XML.')
     if root.tag!='{http://www.w3.org/2000/svg}svg':raise APIError(400,'Choose an SVG drawing.')
+    # Inkscape retains empty definitions containers after unlinking symbols.
+    # Remove only empty SVG containers; populated definitions still need validation.
+    for parent in root.iter():
+        for child in list(parent):
+            if child.tag=='{http://www.w3.org/2000/svg}defs' and len(child)==0 and not (child.text or '').strip():
+                parent.remove(child)
     allowed={'svg','g','path','rect','circle','ellipse','line','polyline','polygon','title','desc'}
     attrs={'viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','transform','fill','fill-rule','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','stroke-dashoffset','opacity','preserveAspectRatio','vector-effect','id'}
     for node in root.iter():

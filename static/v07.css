@@ -1,0 +1,25 @@
+/* Map furniture follows the app toolbar, independently of drawing treatment. */
+.map-panel{--map-bar-bg:var(--toolbar)}
+.map-panel.editing{--map-bar-bg:color-mix(in srgb,#b74745 12%,var(--toolbar))}
+html[data-theme] .map-footer{background:var(--map-bar-bg);color:var(--ink);border-top:1px solid var(--line);height:26px;padding:4px 10px}
+#survey-layer .grid-bar{fill:var(--map-bar-bg)}
+#survey-layer .grid-axis-labels .grid-label{fill:var(--ink);stroke:none}
+#survey-layer .grid-bar-edge{stroke:var(--line);stroke-width:1}
+#survey-layer .grid-line{stroke-dasharray:0 5;stroke-linecap:round;opacity:.24}
+.version-tag{font-size:11px;letter-spacing:.4px;color:#ccdae2;margin:0}
+[data-theme=solarized] .version-tag{color:var(--muted)}
+#settings-dialog .settings-fields{display:grid;gap:16px}
+#settings-dialog .theme-picker{font-size:11px;font-weight:600;margin:0}
+#settings-dialog select{display:block;width:100%;max-width:none;margin-top:6px;padding:9px 10px;border:1px solid var(--control-border);background:var(--control);color:var(--ink);border-radius:5px;font-size:12px}
+#settings-dialog .stroke-controls{display:grid;gap:16px;font-size:11px}
+#settings-dialog .stroke-controls label{display:block;margin:0}
+.account-actions{display:grid;gap:10px;margin-top:18px}
+.user-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.user-row strong{font-size:12px}.user-row small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+#users-dialog select{display:block;width:100%;margin-top:6px;padding:9px;border:1px solid var(--control-border);border-radius:5px}
+#user-form{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
+#user-form .account-check{display:flex;align-items:center;gap:8px}
+#user-form .account-check input{width:auto;margin:0}
+#reload-users-btn{margin-left:12px}
+@media(max-width:1100px){.version-tag{display:inline}.map-footer>span:first-child{display:none}}
+@media(max-width:820px){.map-footer #map-status{display:block;font-size:9px}}

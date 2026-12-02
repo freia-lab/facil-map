@@ -1,0 +1,12 @@
+FREIA 0.11.1 — 2026-11-18
+80 Python tests passed; 16 JavaScript suites passed; JavaScript syntax checked.
+New regression checks: rectangle drawing directions, circle/polygon outline
+anchors, unequal line segment midpoint and reversed line order, longest active
+floor section, print floor preservation, compact status badge positioning,
+repeat Line measurement, Escape finish/discard/close, Hide all selection and
+visibility, homogeneous batch edits without confirmation, mixed cancellation.
+Browser checks with disposable data: startup, label/status anchors, Hide all and
+Show all, repeat Line, Polyline Escape finish, nearby mixed-value confirmation
+and successful save, removal of Print in object details.
+No new database migration; account/data safeguards retained.
+Printing uses the existing browser workflow; no physical printer check.

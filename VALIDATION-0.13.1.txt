@@ -1,0 +1,28 @@
+FREIA 0.13.1 — 2026-11-25
+104 Python unit/integration tests passed; 19 JavaScript suites passed.
+All shipped JavaScript passed node --check.
+
+New Python coverage reproduces a copied database with missing photo originals:
+- Save a consistent incomplete DB snapshot and every available photo, preserving
+  current object and historical photo references.
+- Reuse verified originals already in the backup pool; warn about missing live files.
+- Preserve complete snapshots and pool images through incomplete hourly/daily
+  refreshes, then resume normal retention when originals are supplied.
+- Recover incomplete status/scheduling across restarts; avoid repeated warnings.
+- Require explicit partial-restore opt-in before any destination change.
+- Restore available photos and preserve unavailable-photo references.
+- Save an incomplete existing target before restoring a complete snapshot over it.
+- Continue rejecting corrupt originals, unexpected pool losses and bad manifests.
+- Exercise manual backup and restore CLI flags and protected admin-only API counts.
+
+New JS coverage checks partial vs complete timestamps, warning display/recovery,
+missing-photo messages and administrator visibility. Browser QA with disposable
+authenticated data and one deliberately missing original confirmed Settings shows
+Latest database snapshot, No complete backup yet, a one-photo warning and recovery
+guidance. The app displayed normally. No real user database was used or edited.
+
+No live database migration or reference cleanup is performed. Full backups remain
+strict by default for manual commands. Existing v0.13.0 and older manual snapshot
+formats remain supported. Restoration requires a stopped server. Windows-specific
+filesystem execution was not available; atomic publication still closes all DB
+and file handles before replacement.

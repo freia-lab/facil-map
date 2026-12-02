@@ -1,9 +1,10 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {environment}=require('./dom_stub.cjs');const env=environment(),ctx=env.context;
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/icons.js'),'utf8'),ctx);
 for(const name of ['app','v03','v04'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/'+name+'.js'),'utf8').replace(/\ninit\(\);\s*$/,''),ctx);
 function run(s){return vm.runInContext(s,ctx);}function value(s){return JSON.parse(run('JSON.stringify('+s+')'));}
 run(`const proto=Object.getPrototypeOf(document.createElement('div'));proto.insertBefore=function(child,before){this.append(child);this.children.splice(this.children.indexOf(child),1);this.children.splice(this.children.indexOf(before),0,child);};
-state.config={width:1440,height:720,plan_url:'/assets/plan.svg',floors:[{id:'ground',name:'Ground floor',plan_url:'/assets/plan.svg'},{id:'upper',name:'Upper floor',plan_url:'/assets/plan.svg'}],categories:[{id:'air',name:'Air',color:'#168ca5',symbol:'A',version:1,aliases:[]}],map_settings:{metres_per_pixel:.04,grid_origin:[0,0],landmarks:[]}};state.categories=new Set(['air']);state.session={username:'Piotr',is_admin:true};
+state.config={width:1440,height:720,plan_url:'/assets/ground.svg',floors:[{id:'ground',name:'Ground floor',plan_url:'/assets/ground.svg'},{id:'upper',name:'Upper floor',plan_url:'/assets/ground.svg'}],categories:[{id:'air',name:'Air',color:'#168ca5',symbol:'A',version:1,aliases:[]}],map_settings:{metres_per_pixel:.04,grid_origin:[0,0],landmarks:[]}};state.categories=new Set(['air']);state.session={username:'Piotr',is_admin:true};
 const base={id:'one',version:3,title:'Outlet',category:'air',description:'Original',status:'verified',tags:[],details:[],links:[],floor_id:'ground',external_id:'AIR-1',photos:[{id:'abc',caption:'Photo'}],main_photo:'abc',geometry:{type:'rectangle',points:[[100,200],[140,220]]}};state.objects=[base];`);
 assert.equal(run("zone([575,25])"),'A12');assert.equal(run("zone([575,75])"),'B12');assert.equal(run("rowLetter(26)"),'AA');
 const t=value('similarity([[0,0],[100,0]],[[50,70],[50,270]])');assert.deepEqual(t,[0,2,-2,0,50,70]);

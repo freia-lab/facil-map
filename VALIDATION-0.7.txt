@@ -1,0 +1,29 @@
+FREIA v0.7 — validation, 2026-11-03
+
+44 Python tests pass (unittest discovery).
+7 JavaScript controller suites pass; all static JavaScript syntax checks pass.
+
+New HTTP/storage coverage: authentication/authorization, safe user-list fields,
+cross-origin rejection, forced password changes before any map/admin writes,
+self-service validation, password attempt throttling, reset and deactivation
+session invalidation, reactivation, preserved object history, stale account edits,
+case-insensitive duplicate rejection, CLI password recovery preserving roles,
+concurrent last-admin demotions, and legacy account migration with snapshot.
+
+New controller coverage: paired pixel/metric positions with and without scale,
+themed grid bars and boundary separators, forced-change and administrator UI,
+create/edit forms and versioned updates without accidental password reset.
+
+Browser QA: Settings contains both theme selectors and both stroke selectors;
+header/empty properties/search changes visible; dotted grid and bar separators
+visible; Account/Manage users/Add user/Manage/Change password layouts inspected.
+All 15 app/plan theme combinations have identical toolbar/status/grid backgrounds;
+normal bar text contrast is at least 10.93:1, including Solarized Light/Dark.
+Authenticated UI inspections used an isolated QA authentication fixture; actual
+login/reset/password-change submissions were verified by real HTTP tests rather
+than browser credential entry. QA fixture and credentials are excluded from ZIP.
+
+Python standard-library server tests ran locally. Docker image was not built;
+Docker COPY includes the new accounts.py module. No live installation, actual
+accounts, or user data were modified. ZIP integrity and absence of runtime data,
+QA configuration and credentials were checked before delivery.

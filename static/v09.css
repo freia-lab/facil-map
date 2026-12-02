@@ -1,0 +1,15 @@
+html[data-theme] #floor-toggle[aria-pressed=true]{background:var(--control);border-color:var(--control-border);color:var(--ink)}
+.private-badge{display:inline-block;font-size:9px;font-weight:600;letter-spacing:.2px;border:1px solid var(--control-border);border-radius:4px;padding:3px 5px;color:var(--muted);background:var(--subtle);vertical-align:middle}
+.private-marker{fill:var(--ink);stroke:var(--panel);stroke-width:1;stroke-linejoin:round}.private-marker path{stroke:var(--ink);stroke-width:1.5}
+.object-scope{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin:14px 0 0}.object-scope[hidden]{display:none}.object-scope select{border:1px solid var(--control-border);background:var(--control);color:var(--ink);border-radius:4px;padding:6px;font:inherit}
+.visibility-notice{font-size:11px;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--subtle);color:var(--muted)}
+#private-dialog{width:calc(100% - 36px);max-width:760px}#private-list{max-height:50dvh;overflow:auto;margin:16px 0;border-top:1px solid var(--line)}.private-list-actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.private-row{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:14px 4px}.private-row input[type=checkbox]{width:17px;height:17px;flex-shrink:0;margin:0;accent-color:var(--teal)}.private-object-link{display:block;text-align:left;min-width:0;background:none;border:0;color:var(--ink);padding:0;cursor:pointer}.private-object-link strong{font-size:12px;overflow-wrap:anywhere}.private-object-link small{display:block;font-size:10px;color:var(--muted);margin-top:5px}.private-object-link:hover strong{text-decoration:underline}.private-empty{font-size:12px;line-height:1.7;color:var(--muted)}
+.editor-actions{flex-wrap:wrap;gap:8px}#publish-new-btn{font-size:11px}
+
+.editor-actions #delete-btn{margin-left:auto;white-space:nowrap;flex-shrink:0}
+.hold-button{position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold-button::before{content:"";position:absolute;inset:0 auto 0 0;width:0;background:currentColor;opacity:.22;z-index:-1;pointer-events:none}
+.hold-button.holding::before{animation:hold-fill var(--hold-duration,1000ms) linear forwards}
+@keyframes hold-fill{from{width:0}to{width:100%}}
+
+.editor-actions.delete-actions{flex-wrap:nowrap}.editor-actions.delete-actions button{padding:10px 9px;font-size:11px}

@@ -1,0 +1,45 @@
+FREIA facility map 0.11.0 — validation, 2026-11-17
+
+Automated checks
+- 80 Python unit/integration tests passed (67 existing + 13 v0.11 tests).
+- 15 JavaScript controller suites passed, including the new v0.11 suite.
+- All shipped JavaScript passed node --check.
+- A genuine v0.10.1 database was created using the previous release, then
+  upgraded using v0.11. Passwords, private ownership, historical verification
+  values and stable identity through rename were checked successfully.
+
+New regression coverage
+- Status migration is idempotent, backs up the DB, retains historical values,
+  advances live record versions and rejects stale edits. Status CSV roundtrip.
+- Batch common/mixed fields, explicit overwrite review, stale/version/private
+  checks, whole-request rollback, keyword add/remove, description append,
+  point-only icons, unchanged fields and linked per-object revision histories.
+- Account rename preserves credentials, stable ID, private ownership and asset
+  grants. Sessions stay invalid after delete/recreate with the same username.
+- Account deletion checks permissions, current version/private count and self
+  removal; purges private Trash/history/orphan assets, retains shared history
+  and other users' assets, protects pre-publication revisions, retries photo
+  file cleanup and rejects pending writes from a removed identity.
+- Single regular selection supports print layouts; multi-selection takes
+  precedence. Warning positions follow the printed floor for multi-floor lines.
+- Status clearing, scaled markers and duplicate status reset. Pan-only redraws
+  do not accumulate status badges.
+- Polyline lengths, polygon perimeter/area, concave and invalid/self-crossing
+  polygons. Update comparison and refresh guards.
+
+Browser checks (disposable authenticated fixture, never production data)
+- Startup; status badges and properties; mixed batch review/confirmation/save.
+- Both selected-object print previews with a normal single click.
+- Polyline segment labels/total; polygon perimeter/area and finish controls.
+- Editable username and reviewed account-removal private count. Confirmation
+  cancelled in browser; actual permanent deletion tested through HTTP tests.
+- Simulated deployed-version banner; Refresh now blocked while draft remained.
+- No application console errors observed. One browser-extension metadata error
+  was unrelated to application code.
+
+Limits
+- Native paper/PDF pagination was not revalidated; browser print preview and
+  selected-object behavior were checked. Existing browser printing is retained.
+- Temporary measurement overlays are not saved as objects or printed.
+- Pre-v0.11 open clients need a first manual refresh to install update checking.
+- Historical external backups are not rewritten by live account deletion.

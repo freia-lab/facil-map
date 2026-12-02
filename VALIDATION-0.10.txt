@@ -1,0 +1,22 @@
+FREIA v0.10 — validation, 2026-11-09
+67 Python tests and 13 JavaScript controller suites pass; static JS syntax passes.
+New server tests cover atomic/stale batch delete and restore, private-owner denial,
+layer cycles, inherited appearance, full CSV paths/idempotence, parent deletion
+and successor restoration, scoped selected JSON histories, Trash privacy and
+rejection of demo-name impersonation. Existing object, account, attachment,
+backup/restore, calibration, route, import and privacy regressions remain green.
+New controller tests cover hierarchy paths/branches, cross-floor selection and
+filter pruning, actual shape intersections rather than line bounding boxes,
+index/object-sheet generation, floor preservation, whole-floor print bounds
+including objects outside cropped drawings, Delete-key text-field guards,
+one-second timing and repeat suppression. Existing hold tests now use 1 second.
+Browser QA with an isolated temporary demo database: Ctrl-click/Select membership;
+selected index and individual-sheet previews; Print invocation; Delete-key hold
+opening confirmation; bulk deletion, Trash selection/restore; parent selection,
+colour/icon inheritance, sublayer save and collapsible tree. No real data changed.
+Native print pagination and physical printers were not available in the cloud
+browser; paper size/orientation and Save as PDF remain browser-controlled.
+No new runtime dependencies, HTTPS changes, automatic erasure or schema migration.
+Layer hierarchy metadata is stored in existing revisioned JSON layer payloads.
+Docker COPY includes batch_features.py; Docker was not built here. QA scripts,
+package.json, runtime databases and caches are excluded from the release ZIP.

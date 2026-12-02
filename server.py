@@ -2,8 +2,6 @@
 """FREIA interactive facility plan. Python 3.10+. Pillow enables photo uploads."""
 from __future__ import annotations
 import argparse
-import hashlib
-import hmac
 import json
 import math
 import mimetypes
@@ -36,6 +34,16 @@ if len({f['id'] for f in FLOORS}) != len(FLOORS):
 if any((f['width'],f['height']) != (FLOORS[0]['width'],FLOORS[0]['height']) for f in FLOORS):
     raise ValueError('All floor drawings must use the same aligned coordinate frame.')
 WIDTH, HEIGHT = FLOORS[0]['width'], FLOORS[0]['height']
+WORKSPACE_BOUNDS = (-720, -720, WIDTH+720, HEIGHT+720)
+ICON_CATALOG = json.loads((ROOT/'static/icons.json').read_text())
+ICON_IDS = {i['id'] for i in ICON_CATALOG}
+DEFAULT_ICONS = {'air':'compressed-air','power':'power-outlet','equipment':'instrument','area':'storage','route':'information'}
+
+def checked_icon(value,nullable=False):
+    if nullable and value in (None,''):return None
+    if not isinstance(value,str) or value not in ICON_IDS:raise APIError(400,'Choose an icon from the catalog.')
+    return value
+
 CATEGORIES = [
     {'id':'air','name':'Compressed air','color':'#168ca5','symbol':'A','aliases':['pressurized air','pressurised air','tryckluft','pneumatic']},
     {'id':'power','name':'Electrical power','color':'#c38416','symbol':'E','aliases':['electricity','socket','outlet','eluttag','electric']},
@@ -70,10 +78,18 @@ def validate_object(data, categories=None):
         ('title', 180, True), ('description', 10000, False), ('category', 50, True)]}
     if obj['category'] not in {c['id'] for c in (CATEGORIES if categories is None else categories)}:
         raise APIError(400, 'Choose a valid category.')
+    obj['permission_required'] = data.get('permission_required',False)
+    if not isinstance(obj['permission_required'],bool):raise APIError(400,'Permission required must be true or false.')
+    obj['icon'] = checked_icon(data.get('icon'),True)
+    obj['visibility'] = data.get('visibility','shared')
+    if obj['visibility'] not in ('shared','private'):
+        raise APIError(400,'Choose shared or private visibility.')
     obj['floor_id'] = data.get('floor_id','ground')
-    if obj['floor_id'] not in {f['id'] for f in FLOORS}:
+    if not isinstance(obj['floor_id'],str) or obj['floor_id'] not in {f['id'] for f in FLOORS}:
         raise APIError(400,'Choose a valid floor.')
     obj['external_id'] = text_field(data.get('external_id',''),'external ID',160)
+    from documents import validate_refs
+    obj['documents']=validate_refs(data.get('documents',[]))
     obj['photos'] = []
     photos = data.get('photos',[])
     if not isinstance(photos,list) or len(photos)>20:
@@ -87,9 +103,8 @@ def validate_object(data, categories=None):
     obj['main_photo'] = data.get('main_photo') or (obj['photos'][0]['id'] if obj['photos'] else None)
     if obj['main_photo'] is not None and obj['main_photo'] not in {p['id'] for p in obj['photos']}:
         raise APIError(400,'The main photo must belong to this object.')
-    obj['status'] = data.get('status', 'unverified')
-    if obj['status'] not in ['sample', 'unverified', 'verified', 'out-of-service']:
-        raise APIError(400, 'Invalid status.')
+    from version_features import status
+    obj['status'] = status(data.get('status', ''))
     tags = data.get('tags', [])
     if not isinstance(tags, list) or len(tags) > 30:
         raise APIError(400, 'Use up to 30 keywords.')
@@ -125,7 +140,7 @@ def validate_object(data, categories=None):
     for p in points:
         if not isinstance(p, list) or len(p) != 2 or any(isinstance(v, bool) or not isinstance(v, (float, int)) or not math.isfinite(v) for v in p):
             raise APIError(400, 'Coordinates must be finite x,y pairs.')
-        if not (0 <= p[0] <= WIDTH and 0 <= p[1] <= HEIGHT):
+        if not (WORKSPACE_BOUNDS[0] <= p[0] <= WORKSPACE_BOUNDS[2] and WORKSPACE_BOUNDS[1] <= p[1] <= WORKSPACE_BOUNDS[3]):
             raise APIError(400, 'Geometry must be within the plan.')
         checked.append([round(p[0], 4), round(p[1], 4)])
     if typ == 'rectangle' and (abs(checked[0][0]-checked[1][0]) < .1 or abs(checked[0][1]-checked[1][1]) < .1):
@@ -149,9 +164,21 @@ def validate_object(data, categories=None):
             ends = [a, b]
             if radius < .1:
                 raise APIError(400, 'Slot half-width must be at least 0.1 plan units.')
-        if any(x-radius < -.0001 or x+radius > WIDTH+.0001 or y-radius < -.0001 or y+radius > HEIGHT+.0001 for x,y in ends):
+        if any(x-radius < WORKSPACE_BOUNDS[0]-.0001 or x+radius > WORKSPACE_BOUNDS[2]+.0001 or y-radius < WORKSPACE_BOUNDS[1]-.0001 or y+radius > WORKSPACE_BOUNDS[3]+.0001 for x,y in ends):
             raise APIError(400, 'The whole circle or slot must fit within the plan.')
     obj['geometry'] = {'type': typ, 'points': checked}
+    if 'segment_floors' in g:
+        floors = g['segment_floors']
+        if typ != 'line' or not isinstance(floors,list) or len(floors) != len(checked)-1:
+            raise APIError(400,'Line segment_floors needs one floor per pair of adjacent vertices.')
+        valid_floors = {f['id'] for f in FLOORS}
+        if any(not isinstance(f,str) or f not in valid_floors for f in floors):
+            raise APIError(400,'Every line segment must use a valid floor ID.')
+        if any(a == b for a,b in zip(checked,checked[1:])):
+            raise APIError(400,'Line segments need distinct endpoints. Change floors at a shared vertex.')
+        obj['floor_id'] = floors[0]
+        if len(set(floors)) > 1:
+            obj['geometry']['segment_floors'] = floors[:]
     return obj
 
 
@@ -229,6 +256,14 @@ class Store:
 
         from map_setup import initialize
         initialize(self)
+        from accounts import initialize as initialize_accounts
+        initialize_accounts(self)
+        from privacy import initialize as initialize_privacy
+        initialize_privacy(self,existing=bool(has_old_data))
+        from version_features import initialize as initialize_version
+        initialize_version(self)
+        from accounts import cleanup_photo_files
+        cleanup_photo_files(self)
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=15)
@@ -240,7 +275,7 @@ class Store:
     def samples():
         def item(name, cat, typ, points, details=(), tags=()):
             return {'id':str(uuid.uuid5(uuid.NAMESPACE_URL, 'freia-prototype:'+name)), 'title':name, 'category':cat,
-                'status':'sample','description':'Illustrative record only. Its position and technical values are invented; replace after checking the facility.',
+                'status':'','description':'Illustrative record only. Its position and technical values are invented; replace after checking the facility.',
                 'tags':list(tags), 'details':[{'label':k,'value':v} for k,v in details],
                 'links':[{'label':'Example documentation — placeholder','url':'/sample-document.html'}],
                 'geometry':{'type':typ,'points':points}}
@@ -257,7 +292,8 @@ class Store:
     @staticmethod
     def unpack(row):
         return {**json.loads(row['payload']), 'id':row['id'], 'version':row['version'],
-                'deleted':bool(row['deleted']), 'updated_at':row['updated_at'], 'updated_by':row['updated_by']}
+                'deleted':bool(row['deleted']), 'updated_at':row['updated_at'], 'updated_by':row['updated_by'],
+                **({'visibility':row['visibility'],'owner':row['owner']} if 'visibility' in row.keys() else {})}
 
     def list_objects(self, include_deleted=False):
         with self.connect() as db:
@@ -279,19 +315,33 @@ class Store:
         payload['external_id'] = payload.get('external_id') or oid
         # Initial v0.1/v0.2 seeding runs before the v0.3 columns exist.
         cols = {r['name'] for r in db.execute('PRAGMA table_info(objects)')}
+        if 'visibility' in cols:
+            from privacy import prepare_write
+            prepare_write(db,oid,payload,actor,action)
         if 'external_id' in cols:
             other = db.execute('SELECT id FROM objects WHERE external_id=? AND id!=?',(payload['external_id'],oid)).fetchone()
             if other:
                 raise APIError(409,'That external ID already belongs to another object.')
+            for doc in payload.get('documents',[]):
+                if not db.execute('SELECT 1 FROM documents WHERE id=?',(doc['id'],)).fetchone():raise APIError(400,'Attachment not found. Upload it again.')
             for photo in payload.get('photos',[]):
                 if not db.execute('SELECT 1 FROM photos WHERE id=?',(photo['id'],)).fetchone():
                     raise APIError(400,'A referenced photo does not exist.')
+        owner_id = None
+        if 'owner_id' in cols:
+            row = db.execute('SELECT user_id FROM users WHERE username=?',(payload.get('owner'),)).fetchone()
+            owner_id = row[0] if row else None
         stamp, raw = now(), json.dumps(payload, ensure_ascii=False, allow_nan=False)
-        if 'external_id' in cols:
+        if 'visibility' in cols:
+            db.execute('INSERT OR REPLACE INTO objects(id,version,deleted,payload,updated_at,updated_by,floor_id,external_id,visibility,owner) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                       (oid,version,int(deleted),raw,stamp,actor,payload['floor_id'],payload['external_id'],payload['visibility'],payload['owner']))
+        elif 'external_id' in cols:
             db.execute('INSERT OR REPLACE INTO objects(id,version,deleted,payload,updated_at,updated_by,floor_id,external_id) VALUES (?,?,?,?,?,?,?,?)',
                        (oid,version,int(deleted),raw,stamp,actor,payload['floor_id'],payload['external_id']))
         else:
             db.execute('INSERT OR REPLACE INTO objects VALUES (?,?,?,?,?,?)', (oid,version,int(deleted),raw,stamp,actor))
+        if 'owner_id' in cols:
+            db.execute('UPDATE objects SET owner_id=? WHERE id=?',(owner_id,oid))
         db.execute('INSERT INTO revisions(object_id,version,action,payload,deleted,changed_at,changed_by) VALUES (?,?,?,?,?,?,?)',
                    (oid,version,action,raw,int(deleted),stamp,actor))
         return self.get(oid, db)
@@ -303,13 +353,15 @@ class Store:
             if action == 'create':
                 return self.write(db, str(uuid.uuid4()), validate_object(data, layers), actor, action, 1, False)
             current = self.get(oid, db)
+            from privacy import require_read
+            require_read(current,actor)
             if isinstance(version, bool) or not isinstance(version, int) or current['version'] != version:
                 raise APIError(409, 'This object changed since you opened it. Your draft is retained; review the latest version before saving.', current=current)
             deleted = False
             if action == 'update':
                 if current['deleted']:
                     raise APIError(409, 'This object was deleted. Restore it before editing.', current=current)
-                payload = validate_object(data, layers)
+                payload = validate_object({**data,'permission_required':data.get('permission_required',current.get('permission_required',False)),'visibility':data.get('visibility',current.get('visibility','shared'))}, layers)
             elif action == 'delete':
                 if current['deleted']:
                     raise APIError(409, 'Object is already deleted.', current=current)
@@ -323,6 +375,8 @@ class Store:
                 if row['deleted']:
                     raise APIError(400, 'Choose a revision from before deletion.')
                 payload = json.loads(row['payload'])
+                require_read(payload,actor)
+                payload['visibility']=current.get('visibility','shared')
                 active_ids = {layer['id'] for layer in layers}
                 if payload['category'] not in active_ids:
                     # Restore content/geometry, using the successor of a removed
@@ -382,7 +436,8 @@ class Store:
             with self.connect() as connection:
                 return self.list_layers(include_deleted, connection)
         rows = db.execute('SELECT * FROM layers' + ('' if include_deleted else ' WHERE deleted=0') + ' ORDER BY rowid').fetchall()
-        return [{**self.unpack(r), 'replacement_id':r['replacement_id']} for r in rows]
+        from batch_features import resolved_layers
+        return resolved_layers([{'icon':DEFAULT_ICONS.get(r['id'],'information'),**self.unpack(r), 'replacement_id':r['replacement_id']} for r in rows])
 
     def get_layer(self, lid, db=None):
         if db is None:
@@ -391,7 +446,7 @@ class Store:
         row = db.execute('SELECT * FROM layers WHERE id=?', (lid,)).fetchone()
         if not row:
             raise APIError(404, 'Layer not found.')
-        return {**self.unpack(row), 'replacement_id':row['replacement_id']}
+        return {'icon':DEFAULT_ICONS.get(lid,'information'),**self.unpack(row), 'replacement_id':row['replacement_id']}
 
     @staticmethod
     def validate_layer(data):
@@ -405,16 +460,20 @@ class Store:
         aliases = data.get('aliases',[])
         if not isinstance(aliases,list) or len(aliases)>30:
             raise APIError(400,'Use up to 30 search aliases.')
-        return {'name':name,'color':color,'symbol':symbol,'aliases':[text_field(a,'alias',100,True) for a in aliases]}
+        parent=data.get('parent_id') or None
+        if parent is not None and not isinstance(parent,str):raise APIError(400,'Invalid parent layer.')
+        return {'parent_id':parent,'inherit_color':bool(data.get('inherit_color',False)),'inherit_icon':bool(data.get('inherit_icon',False)),'icon':checked_icon(data.get('icon','information')),'name':name,'color':color,'symbol':symbol,'aliases':[text_field(a,'alias',100,True) for a in aliases]}
 
     def write_layer(self, db, lid, payload, actor, action, version, deleted=False, replacement=None):
+        from batch_features import check_parent
+        if not deleted:check_parent(self,db,lid,payload)
         stamp, raw = now(), json.dumps(payload,ensure_ascii=False,allow_nan=False)
         db.execute('INSERT INTO layers VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,deleted=excluded.deleted,payload=excluded.payload,updated_at=excluded.updated_at,updated_by=excluded.updated_by,replacement_id=excluded.replacement_id',(lid,version,int(deleted),raw,stamp,actor,replacement))
         db.execute('INSERT INTO layer_revisions(layer_id,version,action,payload,deleted,changed_at,changed_by,replacement_id) VALUES (?,?,?,?,?,?,?,?)',
                    (lid,version,action,raw,int(deleted),stamp,actor,replacement))
         return self.get_layer(lid,db)
 
-    def mutate_layer(self, actor, action, lid=None, data=None, version=None, replacement=None):
+    def mutate_layer(self, actor, action, lid=None, data=None, version=None, replacement=None, read_private=True):
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             layers = self.list_layers(db=db)
@@ -428,7 +487,7 @@ class Store:
                 raise APIError(409,'This layer changed. Reload layers before saving.',current=current)
             moved = 0
             if action == 'update':
-                payload = self.validate_layer(data)
+                payload = self.validate_layer({**current,**data})
                 if any(l['id']!=lid and norm_name(l['name']) == norm_name(payload['name']) for l in layers):
                     raise APIError(400,'An active layer already has that name.')
                 result = self.write_layer(db,lid,payload,actor,'update',version+1)
@@ -439,32 +498,37 @@ class Store:
                     raise APIError(400,'Choose another active layer for reassignment.')
                 records = [self.unpack(row) for row in db.execute('SELECT * FROM objects')]
                 affected = [o for o in records if o['category']==lid]
-                if affected and not replacement:
+                from privacy import readable
+                visible_affected=[o for o in affected if readable(o,actor if read_private else None)]
+                if visible_affected and not replacement:
                     raise APIError(400,'This layer contains objects, including recoverable deleted records. Choose a destination layer.')
+                if not replacement:
+                    replacement=next(l['id'] for l in layers if l['id']!=lid)
+                # Reparent children rather than losing a branch; reject cyclic destinations.
+                from batch_features import check_parent
+                check_parent(self,db,lid,{'parent_id':replacement})
+                for child in [l for l in layers if l.get('parent_id')==lid]:
+                    self.write_layer(db,child['id'],self.validate_layer({**child,'parent_id':replacement,'color':child.get('own_color',child['color']),'icon':child.get('own_icon',child['icon'])}),actor,'move-parent',child['version']+1)
                 for obj in affected:
                     payload = validate_object({**obj,'category':replacement},layers)
                     self.write(db,obj['id'],payload,actor,'move-layer',obj['version']+1,obj['deleted'])
-                    moved += 1
-                result = self.write_layer(db,lid,{k:current[k] for k in ('name','color','symbol','aliases')},actor,'delete',version+1,True,replacement)
+                    moved += int(obj in visible_affected)
+                result = self.write_layer(db,lid,{k:current[k] for k in ('name','color','symbol','aliases','icon','parent_id','inherit_color','inherit_icon') if k in current},actor,'delete',version+1,True,replacement)
             else:
                 raise APIError(400,'Invalid layer operation.')
             return {'layer':result,'moved_objects':moved}
 
     def create_user(self, username, password):
-        username = text_field(username,'username',100,True)
-        if len(password) < 10:
-            raise ValueError('Use a password of at least 10 characters.')
-        salt = secrets.token_hex(16)
-        hashed = hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),310000).hex()
-        with self.connect() as db:
-            db.execute('INSERT OR REPLACE INTO users VALUES (?,?,?)', (username,salt,hashed))
+        from accounts import recover_password
+        try:
+            recover_password(self, username, password)
+        except APIError as exc:
+            raise ValueError(exc.message) from exc
 
     def authenticate(self, username, password):
-        with self.connect() as db:
-            row = db.execute('SELECT * FROM users WHERE username=?',(username,)).fetchone()
-        salt = row['salt'] if row else '0'*32
-        actual = hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),310000).hex()
-        return bool(row and hmac.compare_digest(actual,row['password_hash']))
+        from accounts import account, matches
+        row = account(self, username)
+        return matches(row, password) and bool(row['active'])
 
 
 class AppServer(ThreadingHTTPServer):
@@ -479,7 +543,7 @@ class AppServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'FREIA-Map/0.4'
+    server_version = 'FREIA-Map/0.13.3'
     idle_timeout = 30
     protocol_version = 'HTTP/1.1'
     def setup(self):
@@ -515,6 +579,8 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch_started = True
         try:
             path = unquote(urlsplit(self.path).path)
+            from documents import weighted_plan
+            if method=='GET' and weighted_plan(self,path):return
             if path.startswith('/api/'):
                 self.api(method, path)
             elif method == 'GET':
@@ -586,7 +652,32 @@ class Handler(BaseHTTPRequestHandler):
             return None
         token = cookie.get('freia_session')
         session = self.server.sessions.get(token.value) if token else None
-        return session if session and session['expires'] > time.time() else None
+        if not session or session['expires'] <= time.time():
+            return None
+        if self.server.auth == 'accounts':
+            from accounts import account
+            row = account(self.server.store, session['username'])
+            if not row or not row['active'] or (row['session_epoch'] != session.get('epoch') or row['user_id'] != session.get('user_id')):
+                return None
+            return {**session, 'must_change_password':bool(row['must_change_password'])}
+        return session
+
+    def issue_session(self, username, expected_epoch=None):
+        from accounts import account
+        row = account(self.server.store, username) if self.server.auth == 'accounts' else None
+        if self.server.auth == 'accounts' and (not row or not row['active']):
+            raise APIError(401, 'Account is unavailable.')
+        if row and expected_epoch is not None and row['session_epoch'] != expected_epoch:
+            raise APIError(401, 'Your account changed. Sign in again.')
+        token = secrets.token_urlsafe(32)
+        session = {'username':username,'expires':time.time()+12*3600,
+                   'epoch':row['session_epoch'] if row else 0,
+                   'user_id':row['user_id'] if row else None,
+                   'must_change_password':bool(row and row['must_change_password'])}
+        self.server.sessions = {k:v for k,v in self.server.sessions.items() if v['expires'] > time.time()}
+        self.server.sessions[token] = session
+        cookie = f'freia_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200' + ('; Secure' if self.server.secure_cookie else '')
+        return session, cookie
 
     def user_is_admin(self,username):
         with self.server.store.connect() as db:return bool(db.execute("SELECT 1 FROM admin_users WHERE username=?",(username,)).fetchone())
@@ -595,22 +686,37 @@ class Handler(BaseHTTPRequestHandler):
         session = self.session()
         if not session:
             raise APIError(401,'Sign in before editing.')
+        if session.get('must_change_password'):
+            raise APIError(403,'Change your temporary password before editing.',must_change_password=True)
         return session['username']
 
     def api(self, method, path):
         store = self.server.store
         if method != 'GET':
             self.same_origin()
+        from version_features import api as version_api
+        if version_api(self,method,path):return
+        from accounts import api as account_api, session_info
+        if account_api(self,method,path):return
+        from batch_features import api as batch_api
+        if batch_api(self,method,path):return
+        from privacy import api as privacy_api
+        if privacy_api(self,method,path):return
+        from documents import document_api
+        if document_api(self,method,path):return
         from map_setup import setup_api, current, is_admin
         if setup_api(self,method,path):return
         from integrations import feature_api
         if feature_api(self,method,path):
             return
+        if method == 'GET' and path == '/api/admin/backups':
+            if not is_admin(self):raise APIError(403,'Administrator access required.')
+            backups = getattr(self.server,'backups',None)
+            return self.respond(200,backups.status() if backups else {'enabled':False})
         if method == 'GET' and path == '/api/config':
-            return self.respond(200, {'width':WIDTH,'height':HEIGHT,'categories':store.list_layers(),'archived_categories':[l for l in store.list_layers(True) if l['deleted']],'auth_mode':self.server.auth,'plan_url':FLOORS[0]['plan_url'],'floors':current(store)['floors'],'map_settings':current(store)})
+            return self.respond(200, {'width':WIDTH,'height':HEIGHT,'workspace_bounds':WORKSPACE_BOUNDS,'categories':store.list_layers(),'archived_categories':[l for l in store.list_layers(True) if l['deleted']],'auth_mode':self.server.auth,'plan_url':FLOORS[0]['plan_url'],'floors':current(store)['floors'],'map_settings':current(store)})
         if method == 'GET' and path == '/api/session':
-            s = self.session()
-            return self.respond(200, {'username':s['username'] if s else None,'auth_mode':self.server.auth,'is_admin':is_admin(self)})
+            return self.respond(200, session_info(self))
         if method == 'POST' and path == '/api/session':
             data = self.body()
             username = text_field(data.get('username',''),'name',100,True)
@@ -622,16 +728,14 @@ class Handler(BaseHTTPRequestHandler):
                 attempts = [t for t in self.server.failed_logins.get(key,[]) if t > time.time()-60]
                 if len(attempts) >= 10:
                     raise APIError(429,'Too many login attempts. Try again in a minute.')
-                if not store.authenticate(username,password):
+                from accounts import account, matches
+                login_account = account(store,username)
+                if not matches(login_account,password) or not login_account['active']:
                     self.server.failed_logins[key] = attempts + [time.time()]
                     raise APIError(401,'Incorrect username or password.')
                 self.server.failed_logins.pop(key,None)
-            session_id = secrets.token_urlsafe(32)
-            # Remove expired sessions while preserving active sessions.
-            self.server.sessions = {k:v for k,v in self.server.sessions.items() if v['expires'] > time.time()}
-            self.server.sessions[session_id] = {'username':username,'expires':time.time()+12*3600}
-            cookie = f'freia_session={session_id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200' + ('; Secure' if self.server.secure_cookie else '')
-            return self.respond(200, {'username':username,'auth_mode':self.server.auth,'is_admin':self.server.auth=='demo' or self.user_is_admin(username)},cookie)
+            session, cookie = self.issue_session(username,login_account['session_epoch'] if self.server.auth=='accounts' else None)
+            return self.respond(200, session_info(self,session),cookie)
         if method == 'DELETE' and path == '/api/session':
             cookie = SimpleCookie(); cookie.load(self.headers.get('Cookie',''))
             if cookie.get('freia_session'):
@@ -654,7 +758,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(layer_parts)==3 and layer_parts[:2]==['api','layers'] and method in ('PUT','DELETE'):
             actor, data = self.actor(), self.body()
             return self.respond(200,store.mutate_layer(actor,'update' if method=='PUT' else 'delete',layer_parts[2],
-                                data=data,version=data.get('version'),replacement=data.get('replacement_id')))
+                                data=data,version=data.get('version'),replacement=data.get('replacement_id'),read_private=self.server.auth=='accounts'))
         if method == 'POST' and path == '/api/objects':
             return self.respond(201, store.mutate(self.actor(),'create',data=self.body()))
         parts = path.strip('/').split('/')
@@ -720,10 +824,12 @@ def main():
     args = parser.parse_args()
     store = Store(args.data)
     if args.set_role:
-        with store.connect() as db:
-            if not db.execute('SELECT 1 FROM users WHERE username=?',(args.set_role,)).fetchone():parser.error('Account does not exist.')
-            if args.role=='admin':db.execute('INSERT OR IGNORE INTO admin_users VALUES (?)',(args.set_role,))
-            else:db.execute('DELETE FROM admin_users WHERE username=?',(args.set_role,))
+        from accounts import account, manage
+        row = account(store, args.set_role)
+        if not row:parser.error('Account does not exist.')
+        try:
+            manage(store,'Command line',args.set_role,{'role':args.role,'active':bool(row['active']),'version':row['account_version']},recovery=True)
+        except APIError as exc:parser.error(exc.message)
         print('Account role updated.');return
     if args.create_user:
         import getpass
@@ -737,14 +843,19 @@ def main():
         parser.error('Shared network hosting requires --auth accounts. Create accounts with --create-user first.')
     if args.auth == 'accounts':
         with store.connect() as db:
-            if not db.execute('SELECT 1 FROM users LIMIT 1').fetchone():
+            if not db.execute('SELECT 1 FROM users WHERE active=1 LIMIT 1').fetchone():
                 parser.error('Create an account with --create-user USERNAME first.')
     server = AppServer((args.host,args.port),store,args.auth,args.secure_cookie)
     print(f'FREIA map: http://{args.host}:{args.port}  |  mode: {args.auth}', flush=True)
     print(f'Database: {args.data.resolve()}',flush=True)
+    from rolling_backup import RollingBackup
+    server.backups = RollingBackup(store)
+    server.backups.start()
     try: server.serve_forever()
     except KeyboardInterrupt: pass
-    finally: server.server_close()
+    finally:
+        server.backups.stop()
+        server.server_close()
 
 if __name__ == '__main__':
     main()

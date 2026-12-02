@@ -7,7 +7,7 @@ import re
 import uuid
 from server import APIError, FLOORS, now, validate_object
 
-COLUMNS=['external_id','name','floor','layer','shape','coordinates','radius','description','status','tags','details','links']
+COLUMNS=['external_id','name','floor','layer','shape','coordinates','radius','description','status','tags','details','links','icon','segment_floors','visibility','permission_required']
 NUMBER=r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?'
 PAIR=re.compile(r'\(\s*('+NUMBER+r')\s*,\s*('+NUMBER+r')\s*\)')
 
@@ -78,7 +78,8 @@ def parse_pairs(text,key):
     return result
 
 
-def preview_csv(store,text):
+def preview_csv(store,text,actor=None):
+    from privacy import readable
     if not isinstance(text,str) or len(text.encode('utf-8'))>2_000_000:raise APIError(413,'CSV must be UTF-8 text up to 2 MB.')
     text=text.lstrip('\ufeff')
     try:
@@ -90,9 +91,11 @@ def preview_csv(store,text):
     if len(reader.fieldnames)!=len(set(reader.fieldnames)) or any(c not in COLUMNS for c in reader.fieldnames):raise APIError(400,'CSV has duplicate or unsupported columns. Use the template headers.')
     with store.connect() as db:
         db.execute('BEGIN')
-        existing={o['external_id']:o for o in [store.unpack(r) for r in db.execute('SELECT * FROM objects')]}
+        existing={o['external_id']:o for o in [store.unpack(r) for r in db.execute('SELECT * FROM objects')] if readable(o,actor)}
+        reserved={r[0] for r in db.execute('SELECT external_id FROM objects')} - set(existing)
         layers=store.list_layers(db=db)
-    layer_names={l['name'].casefold():l['id'] for l in layers};layer_names.update({l['id']:l['id'] for l in layers})
+    from batch_features import layer_path
+    layer_names={layer_path(l['id'],layers).casefold():l['id'] for l in layers};layer_names.update({l['name'].casefold():l['id'] for l in layers});layer_names.update({l['id']:l['id'] for l in layers})
     floors={f['name'].casefold():f['id'] for f in FLOORS};floors.update({f['id']:f['id'] for f in FLOORS})
     changes=[];rows=[];errors=[];seen=set()
     try:
@@ -105,16 +108,33 @@ def preview_csv(store,text):
                 if not ext:raise ValueError('A stable external_id is required.')
                 if ext in seen:raise ValueError('Duplicate external_id in this file.')
                 seen.add(ext);current=existing.get(ext)
+                if ext in reserved:raise ValueError('This external ID is unavailable. Choose another ID.')
                 if current and current['deleted']:raise ValueError('This external ID belongs to a deleted object. Restore it first or use a different ID.')
                 floor=floors.get(row['floor'].strip().casefold()) or floors.get(row['floor'].strip())
                 layer=layer_names.get(row['layer'].strip().casefold()) or layer_names.get(row['layer'].strip())
                 if not floor:raise ValueError('Unknown floor. Use its name or ID.')
                 if not layer:raise ValueError('Unknown layer. Create it in Manage layers first.')
                 payload=dict(current or {});payload.update(external_id=ext,title=row['name'].strip(),floor_id=floor,category=layer,geometry=geometry_from_row(row))
+                if row.get('visibility','').strip():payload['visibility']=row['visibility'].strip().lower()
+                visibility=payload.get('visibility','shared')
+                if visibility=='private' and not actor:raise ValueError('Private objects require an authenticated account.')
+                if current and current.get('visibility','shared')!=visibility:raise ValueError('Published objects cannot become private. Publish private objects using My private objects.')
+                geometry=payload['geometry']
+                if 'segment_floors' in row and row['segment_floors'].strip():
+                    geometry['segment_floors']=[f.strip() for f in row['segment_floors'].split('|')]
+                elif 'segment_floors' not in row and current and current['geometry'].get('segment_floors'):
+                    if geometry['type']!='line' or len(geometry['points'])!=len(current['geometry']['points']):
+                        raise ValueError('Include segment_floors when changing the shape or vertex count of a multi-floor line. A blank value explicitly uses the floor column for the entire line.')
+                    geometry['segment_floors']=current['geometry']['segment_floors'][:]
                 if current and equivalent_geometry(payload['geometry'],current['geometry']):payload['geometry']=current['geometry']
                 for field in ('description','status'):
                     if field in row:payload[field]=row[field].strip()
-                if not payload.get('status'):payload['status']='unverified'
+                if not payload.get('status'):payload['status']=''
+                if 'permission_required' in row:
+                    val=row['permission_required'].strip().lower()
+                    if val not in ('','true','false','yes','no','1','0'):raise ValueError('permission_required must be true or false.')
+                    payload['permission_required']=val in ('true','yes','1')
+                if 'icon' in row:payload['icon']=row['icon'].strip() or None
                 if 'tags' in row:payload['tags']=[v.strip() for v in row['tags'].split('|') if v.strip()]
                 if 'details' in row:payload['details']=parse_pairs(row['details'],'value')
                 if 'links' in row:payload['links']=parse_pairs(row['links'],'url')
@@ -122,7 +142,7 @@ def preview_csv(store,text):
                 old=validate_object(current,layers) if current else None
                 action='unchanged' if old==payload else 'update' if current else 'create'
                 changed_fields=[key for key in payload if old is not None and payload[key]!=old[key]]
-                rows.append({'row':index,'external_id':ext,'name':payload['title'],'floor':floor,'action':action,'changed_fields':changed_fields})
+                rows.append({'row':index,'external_id':ext,'name':payload['title'],'floor':floor,'visibility':payload['visibility'],'action':action,'changed_fields':changed_fields})
                 if action!='unchanged':changes.append({'row':index,'external_id':ext,'id':current['id'] if current else None,'version':current['version'] if current else None,'payload':payload,'action':action})
             except (ValueError,APIError) as exc:
                 errors.append({'row':index,'external_id':row.get('external_id',''),'error':exc.message if isinstance(exc,APIError) else str(exc)})
@@ -142,6 +162,8 @@ def apply_preview(store,preview,actor,filename):
         for change in preview['changes']:
             if change['id']:
                 current=store.get(change['id'],db)
+                from privacy import require_read
+                require_read(current,actor)
                 if current['version']!=change['version'] or current['deleted']:raise APIError(409,'An object changed after preview: '+change['external_id']+'. Preview the file again.')
             elif db.execute('SELECT 1 FROM objects WHERE external_id=?',(change['external_id'],)).fetchone():raise APIError(409,'An external ID was added after preview: '+change['external_id']+'. Preview again.')
         for change in preview['changes']:
@@ -157,13 +179,16 @@ def apply_preview(store,preview,actor,filename):
 
 def export_csv(store,objects=None):
     out=io.StringIO(newline='');writer=csv.DictWriter(out,fieldnames=COLUMNS);writer.writeheader()
-    layers={l['id']:l['name'] for l in store.list_layers(True)}
+    from batch_features import layer_path
+    all_layers=store.list_layers(True);layers={l['id']:layer_path(l['id'],all_layers) for l in all_layers}
     for obj in objects if objects is not None else store.list_objects():
         g=obj['geometry'];points=g['points'];radius=''
         if g['type']=='circle':radius=format(math.dist(*points),'.9g');points=points[:1]
         elif g['type']=='slot':
             a,b,w=points;length=math.dist(a,b);radius=format(abs((w[0]-a[0])*(-(b[1]-a[1]))+(w[1]-a[1])*(b[0]-a[0]))/length,'.9g');points=points[:2]
         coords=','.join('('+','.join(format(v,'.9g') for v in p)+')' for p in points)
-        record={'external_id':obj['external_id'],'name':obj['title'],'floor':obj['floor_id'],'layer':layers.get(obj['category'],obj['category']),'shape':g['type'],'coordinates':coords,'radius':radius,'description':obj['description'],'status':obj['status'],'tags':' | '.join(obj['tags']),'details':'\n'.join(r['label']+' | '+r['value'] for r in obj['details']),'links':'\n'.join(r['label']+' | '+r['url'] for r in obj['links'])}
+        record={'segment_floors':' | '.join(g.get('segment_floors',[])), 'icon':obj.get('icon') or '', 'external_id':obj['external_id'],'name':obj['title'],'floor':obj['floor_id'],'layer':layers.get(obj['category'],obj['category']),'shape':g['type'],'coordinates':coords,'radius':radius,'description':obj['description'],'status':obj['status'],'tags':' | '.join(obj['tags']),'details':'\n'.join(r['label']+' | '+r['value'] for r in obj['details']),'links':'\n'.join(r['label']+' | '+r['url'] for r in obj['links'])}
+        record['visibility']=obj.get('visibility','shared')
+        record['permission_required']='true' if obj.get('permission_required',False) else 'false'
         writer.writerow({k:escape_cell(v) for k,v in record.items()})
     return '\ufeff'+out.getvalue()

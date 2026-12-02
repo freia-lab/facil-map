@@ -1,0 +1,18 @@
+FREIA v0.8.1 — validation, 2026-11-04
+
+50 Python tests and ten JavaScript controller suites pass; all static JavaScript
+syntax checks pass. New controller coverage verifies direct floor toggling,
+unchanged camera, setup guard, dot/icon switching at different zoom levels,
+unchanged 32 px click targets and saved icon assignments, browser persistence,
+unchanged object drafts, and release-history rendering.
+
+Browser QA using an isolated session/database fixture confirms: current-floor
+button switches Ground/Upper and back; administrator Map setup is beside it;
+Symbols switches to compact coloured dots; the choice persists after reload;
+version click opens readable release entries from 0.8.1 through 0.2, and Close
+returns to the map. The toolbar and compact markers were visually inspected.
+Existing administrator permission checks remain unchanged and covered by HTTP
+and identity controller tests. QA files and runtime data are excluded from ZIP.
+
+No database migration or actual user-data changes. No new runtime dependency.
+Docker was not built; existing static-directory copy includes new UI assets.

@@ -1,0 +1,15 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');const {environment}=require('./dom_stub.cjs');const env=environment(),ctx=env.context;
+for(const name of ['icons','app','v03','v04'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../static/'+name+'.js'),'utf8').replace(/\ninit\(\);\s*$/,''),ctx);
+const run=s=>vm.runInContext(s,ctx);const val=s=>JSON.parse(run('JSON.stringify('+s+')'));
+run(`state.config={width:1440,height:720,categories:[{id:'air',name:'Air',icon:'compressed-air',symbol:'A',color:'#168ca5',version:1,aliases:[]}],floors:[{id:'ground',name:'Ground',plan_url:'/assets/ground.svg'}]};state.categories=new Set(['air']);state.floor='ground';state.session={username:'Test'};
+const o={id:'one',version:1,title:'Outlet',category:'air',description:'',status:'unverified',tags:[],details:[],links:[],photos:[],main_photo:null,floor_id:'ground',external_id:'A1',geometry:{type:'point',points:[[100,200]]}};state.objects=[o];`);
+assert.deepEqual(val('ICON_CATALOG'),JSON.parse(fs.readFileSync(path.join(__dirname,'../static/icons.json'))));
+assert.equal(run('effectiveIcon(o)'),'compressed-air');run("state.config.categories[0].icon='vacuum';");assert.equal(run('effectiveIcon(o)'),'vacuum');assert.equal(run("effectiveIcon({...o,icon:'warning'})"),'warning');
+run("const marker=geometryNode({...o.geometry,category:'air',icon:'warning'},'#168ca5',true);");assert.equal(run("Number(marker.children[1].getAttribute('r'))*2+2.5"),32);assert.equal(run("marker.children[2].getAttribute('width')"),'20');assert.equal(run("marker.children[2].children[0].getAttribute('transform')"),'translate(0.0 -1.2)'.replace('0.0','0'));
+run('beginDraft(o,true);');assert.equal(run('draftIsDirty()'),false);env.get('#editor-form').querySelector('input[name=title]').value='New title';
+run(`const picker=document.querySelector('.icon-picker');picker.querySelectorAll('button').find(b=>b.getAttribute('aria-label')==='Warning').onclick();`);
+assert.equal(run('state.draft.icon'),'warning');assert.equal(run('collectDraft().title'),'New title');assert.equal(run('draftIsDirty()'),true);assert.equal(run("document.querySelector('.icon-picker').querySelectorAll('button').length"),21);
+run("picker.querySelectorAll('button').find(b=>b.getAttribute('aria-label')==='Use layer default').onclick();");assert.equal(run('state.draft.icon'),null);
+run("const copy=makeDuplicate({...o,icon:'warning'});");assert.equal(run('copy.icon'),'warning');assert.equal(run('copy.external_id'),'');
+assert.ok(val("mergeVersions(o,{...o,icon:'warning'},{...o,icon:'network',version:2}).conflicts").includes('icon'));
+clearTimeout(run('toastTimer'));console.log('PASS: catalog parity, inherited/override rendering, exact 32/20 sizing, approved optical shift, picker draft preservation, duplication and icon conflicts.');

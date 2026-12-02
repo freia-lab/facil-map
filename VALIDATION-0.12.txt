@@ -1,0 +1,15 @@
+FREIA 0.12.0 — 2026-11-24
+84 Python unit/integration tests passed; 17 JavaScript suites passed.
+All shipped JavaScript syntax checked with node --check.
+New tests cover independent Boolean handling flags, old-client flag retention,
+CSV roundtrip/omitted-column compatibility, mixed batch confirmation/history,
+extended coordinate bounds including whole circles/slots, both-floor search
+rendering/privacy, badge-toggle padlock exemption, viewport selection, permission
+search, editor flag persistence/grouping, gallery ordering, and camera retention.
+Browser checks with disposable authenticated data: cross-floor map hit and floor
+switch with unchanged viewBox; Ctrl+A selected 4 visible matches on both floors;
+gallery Next showed photo 2/2 and its caption; grouped property editing saved;
+Badges off hid status/permission markers but retained one clickable private lock;
+measurement above the drawing completed without a point-inside-plan error.
+No application console errors observed (extension metadata messages excluded).
+No new DB schema migration and no Undo feature. Physical printing not retested.
