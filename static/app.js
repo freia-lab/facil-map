@@ -258,9 +258,9 @@ function renderDetails() {
   if(o.links.length)body.append(el('h3',{},'Related links'),...o.links.map(l=>el('a',{class:'link-card',href:l.url,target:'_blank',rel:'noopener noreferrer'},l.label,el('span',{'aria-hidden':'true'},'↗'))));
   if(o.tags.length)body.append(el('h3',{},'Keywords'),el('div',{class:'tags'},...o.tags.map(t=>el('span',{class:'tag'},t))));
   const meta=el('div',{class:'detail-meta'},'Revision '+o.version+' · '+o.geometry.type,el('br'),'Updated '+date(o.updated_at),el('br'),'By '+o.updated_by);
-  const actions=el('div',{class:'detail-actions'});
+  const actions=el('div',{class:'detail-actions',role:'group','aria-label':'Object actions'});
   if(!o.deleted)actions.append(el('button',{class:'primary',onclick:()=>requireLogin(()=>startEditing(o))},'Edit'));if(!o.deleted)actions.append(el('button',{class:'secondary',onclick:()=>requireLogin(()=>duplicateObject(o))},'Duplicate'));
-  actions.append(el('button',{class:'secondary',onclick:()=>{const box=$('#object-history');if(!box.hidden){state.historyToken++;box.hidden=true;}else loadHistory(o);}},'History'),el('button',{class:'secondary',onclick:()=>copyLink(o)},'Link'));
+  actions.append(el('button',{class:'secondary',onclick:()=>{const box=$('#object-history');if(!box.hidden){state.historyToken++;box.hidden=true;}else loadHistory(o);}},'History'),el('button',{class:'secondary',onclick:()=>copyLink(o)},'Copy link'));
   meta.append(actions);body.append(meta);panel.replaceChildren(header,body,el('div',{class:'history-section',id:'object-history',hidden:true}));
   if(o.deleted)loadHistory(o);
 }
@@ -314,7 +314,11 @@ function renderEditor() {
 }
 function collectDraft() {
   const form=$('#editor-form'), data=new FormData(form);
-  const rows=(name,key)=>(data.get(name)||'').split('\n').filter(x=>x.trim()).map(line=>{const split=line.indexOf('|');if(split<1||!line.slice(split+1).trim())throw new Error('Use “label | '+(key==='url'?'address':'value')+'” for each '+name+' line.');return {label:line.slice(0,split).trim(),[key]:line.slice(split+1).trim()};});
+  const rows=(name,key)=>{
+    const list=form.querySelector('#property-rows-'+name);
+    if(list)return collectPropertyRows(list,name,key);
+    return (data.get(name)||'').split('\n').filter(x=>x.trim()).map(line=>{const split=line.indexOf('|');if(split<1||!line.slice(split+1).trim())throw new Error('Use “label | '+(key==='url'?'address':'value')+'” for each '+name+' line.');return {label:line.slice(0,split).trim(),[key]:line.slice(split+1).trim()};});
+  };
   return {...state.draft,title:data.get('title').trim(),category:data.get('category'),status:data.get('status')===null?(state.draft.status||''):data.get('status'),description:data.get('description').trim(),tags:data.get('tags').split(',').map(t=>t.trim()).filter(Boolean),details:rows('details','value'),links:rows('links','url')};
 }
 async function saveDraft(event) {
@@ -341,9 +345,13 @@ async function deleteDraft() {
   try{const saved=await api('/objects/'+d.id,{method:'DELETE',body:{version:d.version}});replaceObject(saved);clearDraft();renderAll();toast('Object deleted. Use history to restore it.');}catch(e){$('#form-error').textContent=e.message;}finally{state.busy=false;}
 }
 function updateToolbar() {
-  $('.map-panel').classList.toggle('editing',state.edit);$('#edit-status').hidden=!state.edit;
+  $('.map-panel').classList.toggle('editing',state.edit);
   $('#edit-toolbar').hidden=!state.edit;$('#edit-mode-btn').classList.toggle('active',state.edit);$('#edit-mode-btn').textContent=state.edit?'Exit edit mode':'Edit mode';$('#map').classList.toggle('drawing',!!state.tool);
-  $$('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===state.tool));
+  $$('[data-tool]').forEach(b=>{
+    const active=b.dataset.tool===state.tool;
+    b.classList.toggle('active',active);
+    b.setAttribute('aria-pressed',String(active));
+  });
   $('#finish-btn').hidden=!['polygon','line'].includes(state.tool);$('#cancel-draw-btn').hidden=!state.tool;
   const help=$('#drawing-help');help.hidden=!state.tool;
   if(state.tool)help.textContent={point:'Click a location to add a point.',rectangle:'Click two opposite corners to draw a rectangle.',circle:'Click the centre, then a point on the circle edge.',slot:'Click two end centres, then click to set the slot width.',polygon:'Click vertices, then Finish shape or Enter. Escape cancels.',line:'Click route points, then Finish shape or Enter. Escape cancels.'}[state.tool];
@@ -428,7 +436,7 @@ async function refreshLayers() {
 }
 async function openLayers() {
   if(!await discardDraft())return;
-  renderDetails();renderMap();updateToolbar();state.layerDraft=null;$('#layer-editor').hidden=true;
+  renderDetails();renderMap();updateToolbar();showLayerList();
   const dialog=$('#layers-dialog');if(!dialog.open)dialog.showModal();
   await loadLayerManager();
 }
@@ -439,23 +447,49 @@ async function loadLayerManager() {
     $('#layers-list').replaceChildren(...active.map(c=>el('div',{class:'layer-manager-row'},iconBadge(layerIcon(c),c.color),el('div',{class:'layer-manager-info'},el('strong',{},c.name),el('small',{},c.object_count+' objects'+(c.deleted_object_count?' · '+c.deleted_object_count+' recoverable':'')+' · revision '+c.version)),el('button',{class:'text-button',onclick:()=>editLayer(c)},'Edit'),el('button',{class:'text-button remove-layer',disabled:active.length<=1,title:active.length<=1?'Keep at least one layer':'Remove this layer',onclick:()=>removeLayer(c)},'Remove'))));
   }catch(e){$('#layers-list').replaceChildren(el('p',{class:'error'},e.message));}
 }
-async function discardLayerDraft(anchor=document.activeElement) {
+let layerEditorOrigin=null,layerDraftBaseline=null;
+function layerFormSnapshot(){
+  const form=$('#layer-editor').querySelector('form');
+  if(!form||!state.layerDraft)return '';
+  const controls=$$('input,select',form).filter(input=>input.getAttribute('name'));
+  return JSON.stringify([state.layerDraft.icon,...controls.map(input=>
+    input.getAttribute('type')==='checkbox'?Boolean(input.checked):input.value)]);
+}
+function showLayerList(restoreFocus=false){
+  state.layerDraft=null;
+  layerDraftBaseline=null;
+  $('#layer-editor').hidden=true;
+  $('#layer-browser').hidden=false;
+  if(restoreFocus)(layerEditorOrigin?.isConnected?layerEditorOrigin:$('#new-layer')).focus();
+  layerEditorOrigin=null;
+}
+function showLayerEditor(anchor){
+  layerEditorOrigin=anchor;
+  $('#layer-browser').hidden=true;
+  const container=$('#layer-editor');
+  container.hidden=false;
+  return container;
+}
+async function discardLayerDraft(anchor=document.activeElement,restoreFocus=true) {
   if(state.busy)return false;
-  if(state.layerDraft&&!await confirmNear(anchor,'Discard the unsaved layer changes?',{title:'Discard layer changes?'}))return false;
-  state.layerDraft=null;$('#layer-editor').hidden=true;return true;
+  if(state.layerDraft&&layerFormSnapshot()!==layerDraftBaseline&&
+    !await confirmNear(anchor,'Discard the unsaved layer changes?',{title:'Discard layer changes?'}))return false;
+  if(state.layerDraft)showLayerList(restoreFocus);
+  return true;
 }
 async function closeLayers(event) {
-  if(!await discardLayerDraft(event?.currentTarget||document.activeElement))return;
+  if(!await discardLayerDraft(event?.currentTarget||document.activeElement,false))return;
   $('#layers-dialog').close();
 }
 async function editLayer(layer) {
-  if(!await discardLayerDraft())return;
+  const anchor=document.activeElement;
+  if(!await discardLayerDraft(anchor,false))return;
   state.layerDraft=layer?clone(layer):{name:'',color:'#168ca5',symbol:'•',aliases:[]};
-  const d=state.layerDraft,container=$('#layer-editor');container.hidden=false;
+  const d=state.layerDraft,container=showLayerEditor(anchor);
   const form=el('form',{id:'layer-form',class:'layer-form',onsubmit:saveLayer});
   const aliases=el('input',{name:'aliases',value:d.aliases.join(', ')});
   form.append(el('h3',{},layer?'Edit layer':'Add a layer'),labelField('Layer name',el('input',{name:'name',value:d.name,required:true,maxlength:100})),el('div',{class:'layer-field-row'},labelField('Colour',el('input',{name:'color',type:'color',value:d.color,required:true})),el('input',{type:'hidden',name:'symbol',value:d.symbol||'•'})),labelField('Default point icon',iconPicker(d.icon||DEFAULT_ICONS[d.id]||'information',value=>d.icon=value)),labelField('Search aliases',aliases,'Separate aliases with commas. Objects in this layer inherit these search terms.'),el('p',{id:'layer-error',class:'error',role:'alert'}),el('div',{class:'dialog-actions'},el('button',{type:'button',class:'secondary',onclick:async e=>{await discardLayerDraft(e.currentTarget);}},'Cancel'),el('button',{type:'submit',class:'primary'},'Save layer')));
-  container.replaceChildren(form);$('input[name=name]',form).focus();
+  container.replaceChildren(form);layerDraftBaseline=layerFormSnapshot();$('input[name=name]',form).focus();
 }
 async function saveLayer(event) {
   event.preventDefault();if(state.busy)return;
@@ -464,13 +498,14 @@ async function saveLayer(event) {
   const submit=$('button[type=submit]',event.target);submit.disabled=true;state.busy=true;
   try {
     await api(d.id?'/layers/'+d.id:'/layers',{method:d.id?'PUT':'POST',body:payload});
-    state.layerDraft=null;$('#layer-editor').hidden=true;await refreshLayers();await loadLayerManager();state.busy=false;await refresh(true);toast('Layer saved.');
+    await refreshLayers();await loadLayerManager();showLayerList(true);state.busy=false;await refresh(true);toast('Layer saved.');
   }catch(e){$('#layer-error').textContent=e.message;if(e.status===409){await loadLayerManager();$('#layer-error').append(el('br'),el('button',{type:'button',class:'text-button',onclick:()=>editLayer(state.layerStats.find(l=>l.id===d.id))},'Reload latest layer (discards this draft)'));}}finally{state.busy=false;submit.disabled=false;}
 }
 async function removeLayer(layer) {
-  if(!await discardLayerDraft())return;
+  const anchor=document.activeElement;
+  if(!await discardLayerDraft(anchor,false))return;
   state.layerDraft={...clone(layer),removing:true};
-  const container=$('#layer-editor');container.hidden=false;
+  const container=showLayerEditor(anchor);
   const count=layer.object_count+layer.deleted_object_count;
   const targets=state.config.categories.filter(c=>c.id!==layer.id);
   const select=el('select',{name:'replacement',required:count>0});select.append(el('option',{value:''},count?'Choose a destination layer':'No reassignment needed'),...targets.map(c=>el('option',{value:c.id},c.name)));
@@ -479,18 +514,22 @@ async function removeLayer(layer) {
     const destination=select.value||null;
     if(!await confirmNear($('button[type=submit]',form),'Remove “'+layer.name+'”?'+(count?' Its objects will move to the chosen layer, with their histories preserved.':' No objects will be deleted.'),{title:'Remove layer?',accept:'Remove layer',cancel:'Cancel'}))return;
     const submit=$('button[type=submit]',form);submit.disabled=true;state.busy=true;
-    try{const result=await api('/layers/'+layer.id,{method:'DELETE',body:{version:layer.version,replacement_id:destination}});state.layerDraft=null;container.hidden=true;await refreshLayers();await loadLayerManager();state.busy=false;await refresh();toast('Layer removed'+(result.moved_objects?' · '+result.moved_objects+' records reassigned.':'.'));}catch(err){$('#layer-error').textContent=err.message;await loadLayerManager();}finally{state.busy=false;submit.disabled=false;}
+    try{const result=await api('/layers/'+layer.id,{method:'DELETE',body:{version:layer.version,replacement_id:destination}});await refreshLayers();await loadLayerManager();showLayerList(true);state.busy=false;await refresh();toast('Layer removed'+(result.moved_objects?' · '+result.moved_objects+' records reassigned.':'.'));}catch(err){$('#layer-error').textContent=err.message;await loadLayerManager();}finally{state.busy=false;submit.disabled=false;}
   }});
-  form.append(el('h3',{},'Remove '+layer.name),el('p',{class:'muted'},count?'This layer has '+count+' records, including deleted records that can be recovered. Choose where to move them.':'This layer currently has no records. Its previous layer definitions remain in the change history.'),labelField('Move records to',select),el('p',{id:'layer-error',class:'error',role:'alert'}),el('div',{class:'dialog-actions'},el('button',{type:'button',class:'secondary',onclick:async e=>{await discardLayerDraft(e.currentTarget);}},'Cancel'),el('button',{type:'submit',class:'danger'},'Remove layer')));container.replaceChildren(form);select.focus();
+  form.append(el('h3',{},'Remove '+layer.name),el('p',{class:'muted'},count?'This layer has '+count+' records, including deleted records that can be recovered. Choose where to move them.':'This layer currently has no records. Its previous layer definitions remain in the change history.'),labelField('Move records to',select),el('p',{id:'layer-error',class:'error',role:'alert'}),el('div',{class:'dialog-actions'},el('button',{type:'button',class:'secondary',onclick:async e=>{await discardLayerDraft(e.currentTarget);}},'Cancel'),el('button',{type:'submit',class:'danger'},'Remove layer')));container.replaceChildren(form);layerDraftBaseline=layerFormSnapshot();select.focus();
 }
 
 async function exportData(){try{const data=await api('/export');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a',{href:url,download:'freia-map-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Objects and revision history exported.');}catch(e){toast(e.message);}}
 function bindEvents(){
-  updateThemeButton();$('#theme-select').onchange=e=>setTheme(e.target.value);$('#plan-theme').onchange=e=>setPlanTheme(e.target.value);
+  updateThemeButton();
+  for(const input of $$('input[name=app-theme]'))input.onchange=()=>setTheme(input.value);
+  for(const input of $$('input[name=plan-theme]'))input.onchange=()=>setPlanTheme(input.value);
   $('#manage-layers').onclick=()=>requireLogin(openLayers);$('#layers-close').onclick=closeLayers;$('#layers-dialog').addEventListener('cancel',e=>{e.preventDefault();closeLayers();});$('#new-layer').onclick=()=>editLayer(null);
   $('#search').addEventListener('input',e=>{state.query=e.target.value;renderResults();renderMap();});
   $('#all-layers').onclick=()=>{state.config.categories.forEach(c=>state.categories.add(c.id));renderCategories();renderResults();renderMap();};
-  $('#labels-btn').onclick=()=>{state.labels=!state.labels;$('#labels-btn').classList.toggle('active',state.labels);$('#labels-btn').setAttribute('aria-pressed',state.labels);renderMap();};
+  const labels=$('#labels-btn');
+  labels.checked=state.labels;
+  labels.onchange=()=>{state.labels=labels.checked;renderMap();};
   $('#edit-mode-btn').onclick=async e=>{if(state.edit){if(!await settleDraft(e.currentTarget))return;state.edit=false;state.explicitEdit=false;renderDetails();renderMap();updateToolbar();}else requireLogin(()=>{state.edit=true;state.explicitEdit=true;updateToolbar();});};
   $$('[data-tool]').forEach(b=>b.onclick=()=>chooseTool(b.dataset.tool));
   $('#finish-btn').onclick=finishDrawing;

@@ -1,3 +1,13 @@
+# Version 0.14.0 - 2026-12-03
+
+- Search and layers. Search stays visible while you browse results, and searches include both floors by default. Long layer lists collapse to a visibility summary. Layers and objects scroll independently.
+- Map badges. One compact capsule per object shows privacy, access restrictions, and operational status. Hovering, focusing, or selecting the object reveals the symbols.
+- Map controls. Select, Measure, View, and Edit mode are grouped together. Box selection uses a crosshair, and View collects the map display options.
+- Object editing. Technical details and links use separate fields with inline validation and optional bulk paste. Route coordinates have more room, and access restrictions appear beside operational status.
+- Batch editing. Edit one field at a time, preview what will change, and apply successive changes from the same dialog. Descriptions can now be appended in bulk.
+- Menus and appearance. Data groups import, export, recent changes, and Trash. Settings uses submenus and includes a new, darker light Grey theme.
+- Dialogs. Layer editing opens in a focused form. Map setup and batch editing keep their action buttons in reach, and Trash filters are easier to scan.
+
 # Version 0.13.3 — 2026-11-25
 
 - Replaced the access-restriction hand with the P001 general prohibition symbol.

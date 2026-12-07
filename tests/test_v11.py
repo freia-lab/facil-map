@@ -192,7 +192,7 @@ class FeatureHTTPTests(unittest.TestCase):
         self.assertIsNone(self.req('GET','/api/session',cookie=renamed)[1]['username'])
 
     def test_batch_authentication_demo_privacy_and_version_endpoint(self):
-        self.assertEqual(self.req('GET','/api/version')[1]['version'],'0.13.3')
+        self.assertEqual(self.req('GET','/api/version')[1]['version'],'0.14.0')
         self.assertEqual(self.req('POST','/api/object-batch-edit',{})[0],401)
         editor,_=self.login('editor');a=self.store.list_objects()[0]
         body={'objects':[{'id':a['id'],'version':a['version']}],'changes':{'status':'warning'}}

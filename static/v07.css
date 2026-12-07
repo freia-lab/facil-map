@@ -8,11 +8,6 @@ html[data-theme] .map-footer{background:var(--map-bar-bg);color:var(--ink);borde
 #survey-layer .grid-line{stroke-dasharray:0 5;stroke-linecap:round;opacity:.24}
 .version-tag{font-size:11px;letter-spacing:.4px;color:#ccdae2;margin:0}
 [data-theme=solarized] .version-tag{color:var(--muted)}
-#settings-dialog .settings-fields{display:grid;gap:16px}
-#settings-dialog .theme-picker{font-size:11px;font-weight:600;margin:0}
-#settings-dialog select{display:block;width:100%;max-width:none;margin-top:6px;padding:9px 10px;border:1px solid var(--control-border);background:var(--control);color:var(--ink);border-radius:5px;font-size:12px}
-#settings-dialog .stroke-controls{display:grid;gap:16px;font-size:11px}
-#settings-dialog .stroke-controls label{display:block;margin:0}
 .account-actions{display:grid;gap:10px;margin-top:18px}
 .user-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .user-row strong{font-size:12px}.user-row small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}

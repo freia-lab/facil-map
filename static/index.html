@@ -4,30 +4,109 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>FREIA · Facility map</title>
   <meta name="description" content="Interactive FREIA facility plan: find services, equipment, and areas.">
-  <script src="/theme.js?v=0.13.3"></script><link rel="stylesheet" href="/app.css?v=0.13.3"><link rel="stylesheet" href="/v03.css?v=0.13.3"><script src="/icons.js?v=0.13.3" defer></script><script src="/app.js?v=0.13.3" defer></script><script src="/v03.js?v=0.13.3" defer></script><script src="/v04.js?v=0.13.3" defer></script><script src="/v06.js?v=0.13.3" defer></script><script src="/v07.js?v=0.13.3" defer></script><script src="/v08.js?v=0.13.3" defer></script><script src="/v081.js?v=0.13.3" defer></script><script src="/v09.js?v=0.13.3" defer></script><script src="/v10.js?v=0.13.3" defer></script><script src="/v11.js?v=0.13.3" defer></script><script src="/v12.js?v=0.13.3" defer></script><link rel="stylesheet" href="/v06.css?v=0.13.3"><link rel="stylesheet" href="/v04.css?v=0.13.3"><link rel="stylesheet" href="/v07.css?v=0.13.3"><link rel="stylesheet" href="/v08.css?v=0.13.3"><link rel="stylesheet" href="/v081.css?v=0.13.3"><link rel="stylesheet" href="/v09.css?v=0.13.3"><link rel="stylesheet" href="/v10.css?v=0.13.3"><link rel="stylesheet" href="/v11.css?v=0.13.3"><link rel="stylesheet" href="/v12.css?v=0.13.3">
+  <script src="/theme.js?v=0.14.0"></script><link rel="stylesheet" href="/app.css?v=0.14.0"><link rel="stylesheet" href="/v03.css?v=0.14.0"><script src="/icons.js?v=0.14.0" defer></script><script src="/app.js?v=0.14.0" defer></script><script src="/v03.js?v=0.14.0" defer></script><script src="/v04.js?v=0.14.0" defer></script><script src="/v06.js?v=0.14.0" defer></script><script src="/v07.js?v=0.14.0" defer></script><script src="/v08.js?v=0.14.0" defer></script><script src="/v081.js?v=0.14.0" defer></script><script src="/v09.js?v=0.14.0" defer></script><script src="/v10.js?v=0.14.0" defer></script><script src="/v11.js?v=0.14.0" defer></script><script src="/v12.js?v=0.14.0" defer></script><link rel="stylesheet" href="/v06.css?v=0.14.0"><link rel="stylesheet" href="/v04.css?v=0.14.0"><link rel="stylesheet" href="/v07.css?v=0.14.0"><link rel="stylesheet" href="/v08.css?v=0.14.0"><link rel="stylesheet" href="/v081.css?v=0.14.0"><link rel="stylesheet" href="/v09.css?v=0.14.0"><link rel="stylesheet" href="/v10.css?v=0.14.0"><link rel="stylesheet" href="/v11.css?v=0.14.0"><link rel="stylesheet" href="/v12.css?v=0.14.0">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="FREIA facility map home"><span class="brand-mark" aria-hidden="true">F</span><span><strong>FREIA</strong><small>Facility map</small></span></a>
-    <button id="version-btn" class="version-tag" type="button" title="View changelog" aria-haspopup="dialog">v0.13.3</button>
-    <nav aria-label="Application"><button id="settings-btn" class="header-button">Settings</button><button id="private-objects-btn" class="header-button" hidden>My private objects</button><button id="import-btn" class="header-button">Import</button><button id="activity-btn" class="header-button">Recent changes</button><button id="export-btn" class="header-button">Export data</button><button id="identity-btn" class="identity">Sign in to edit</button></nav>
+    <a class="brand" href="/" aria-label="FREIA facility map home"><strong>FREIA</strong><small>Facility map</small></a>
+    <button id="version-btn" class="version-tag" type="button" title="View changelog" aria-haspopup="dialog">v0.14.0</button>
+    <nav aria-label="Application">
+      <div class="header-disclosure">
+        <button id="settings-btn" class="header-button" type="button" aria-expanded="false" aria-controls="settings-options">Settings</button>
+        <div id="settings-options" class="header-options" role="group" aria-label="Settings" hidden>
+          <div id="settings-root" class="settings-page">
+            <button type="button" data-settings-page="app-theme-options">App theme</button>
+            <section id="app-theme-options" class="settings-page" aria-label="App theme" hidden>
+              <fieldset><legend>App theme</legend>
+                <label><input type="radio" name="app-theme" value="light">Light</label>
+                <label><input type="radio" name="app-theme" value="grey">Light Grey</label>
+                <label><input type="radio" name="app-theme" value="medium-grey">Grey</label>
+                <label><input type="radio" name="app-theme" value="solarized">Solarized Light</label>
+                <label><input type="radio" name="app-theme" value="midnight">Midnight</label>
+                <label><input type="radio" name="app-theme" value="black">Black</label>
+              </fieldset>
+            </section>
+            <button type="button" data-settings-page="plan-theme-options">Plan theme</button>
+            <section id="plan-theme-options" class="settings-page" aria-label="Plan theme" hidden>
+              <fieldset><legend>Plan theme</legend>
+                <label><input type="radio" name="plan-theme" value="auto">Auto</label>
+                <label><input type="radio" name="plan-theme" value="light">Light</label>
+                <label><input type="radio" name="plan-theme" value="dark">Dark</label>
+              </fieldset>
+            </section>
+            <button type="button" data-settings-page="line-weight-options">Line weights</button>
+            <section id="line-weight-options" class="settings-page" aria-label="Line weights" hidden>
+              <fieldset><legend>Plan lines</legend>
+                <label><input type="radio" name="plan-weight" value="thin">Thin</label>
+                <label><input type="radio" name="plan-weight" value="default">Default</label>
+                <label><input type="radio" name="plan-weight" value="thick">Thick</label>
+              </fieldset>
+              <fieldset><legend>Object lines</legend>
+                <label><input type="radio" name="object-weight" value="thin">Thin</label>
+                <label><input type="radio" name="object-weight" value="default">Default</label>
+                <label><input type="radio" name="object-weight" value="thick">Thick</label>
+              </fieldset>
+            </section>
+            <button id="backup-settings-btn" type="button" data-settings-page="backup-options" hidden>Backup status</button>
+            <section id="backup-options" class="settings-page" aria-label="Backup status" tabindex="-1" hidden>
+              <p id="backup-status" class="form-hint" role="status" hidden></p>
+            </section>
+          </div>
+        </div>
+      </div>
+      <button id="private-objects-btn" class="header-button" type="button" hidden>My private objects</button>
+      <div class="header-disclosure">
+        <button id="data-btn" class="header-button" type="button" aria-expanded="false" aria-controls="data-options">Data</button>
+        <div id="data-options" class="header-options" role="group" aria-label="Data actions" hidden>
+          <button id="import-btn" type="button">Import data</button>
+          <button id="export-btn" type="button">Export data</button>
+          <button id="activity-btn" type="button">Recent changes</button>
+          <button id="trash-btn" type="button">Trash</button>
+        </div>
+      </div>
+      <button id="print-btn" class="header-button" type="button">Print</button>
+      <button id="identity-btn" class="identity" type="button">Sign in to edit</button>
+    </nav>
   </header>
 
   <div id="update-banner" role="status" hidden><span id="update-message"></span><button id="app-refresh" class="secondary" type="button">Refresh now</button><span id="update-feedback"></span></div>
   <main class="workspace">
     <aside class="left-panel" aria-label="Find objects">
-      <div class="search-section"><div class="eyebrow">EXPLORE THE FACILITY</div><h1>Find what you need.</h1>
+      <div class="search-section">
+        <div class="section-heading"><h2>Search</h2></div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search..." aria-label="Search objects" autocomplete="off"></label>
-        <div class="search-hint">Search names, services, details, and keywords.</div><label class="search-scope"><input id="search-all" type="checkbox"> Search all floors</label><label id="object-scope-label" class="object-scope" hidden>Show objects<select id="object-scope" aria-label="Show objects"><option value="both">Shared and Private</option><option value="shared">Shared Only</option><option value="private">Private Only</option></select></label>
+        <label class="search-scope"><input id="search-all" type="checkbox" checked> Search all floors</label><label id="object-scope-label" class="object-scope" hidden>Show objects<select id="object-scope" aria-label="Show objects"><option value="both">Shared and Private</option><option value="shared">Shared Only</option><option value="private">Private Only</option></select></label>
       </div>
-      <section class="category-section"><div class="section-heading"><h2>Map layers</h2><div class="layer-actions"><button id="all-layers" class="text-button">Show all</button><button id="manage-layers" class="text-button">Manage</button></div></div><div id="categories"></div></section>
-      <section class="results-section"><div class="section-heading"><h2 id="results-heading">Objects</h2><span id="result-count" class="count">0</span></div><div id="results" class="results" role="list"></div></section>
+      <section class="category-section"><div class="section-heading"><h2 id="layers-heading">Map layers</h2><button id="layer-list-toggle" class="layer-list-toggle" type="button" aria-controls="categories" aria-expanded="false" hidden><span>Map layers</span><span id="layer-visibility-count"></span><svg class="layer-list-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 4 5-4"/></svg></button><div class="layer-actions"><button id="all-layers" class="text-button">Show all</button><button id="manage-layers" class="text-button">Manage</button></div></div><div id="categories"></div></section>
+      <section class="results-section"><div class="section-heading"><h2 id="results-heading">Objects</h2><span id="result-count" class="count">0</span></div><div id="results" class="results"></div></section>
       <div class="sidebar-footer"><span id="sync-status" class="sync-status">Connecting…</span><button id="refresh-btn" class="text-button">Refresh</button></div>
     </aside>
     <section class="map-panel" aria-label="Interactive facility plan">
-      <div class="map-toolbar"><div><button id="floor-toggle" class="small-button floor-toggle" type="button" aria-pressed="false">Ground Floor ⇄</button><select hidden aria-hidden="true" tabindex="-1" id="floor-select" aria-label="Floor"><option value="ground">Ground floor</option><option value="upper">Upper floor</option></select><span id="edit-status" class="edit-status" hidden>EDITING</span></div><div class="toolbar-actions"><button id="labels-btn" class="small-button" aria-pressed="false">Labels</button><button id="edit-mode-btn" class="small-button">Edit mode</button></div></div>
+      <div class="map-toolbar">
+        <div class="map-action-group map-floor-actions" role="group" aria-label="Floor controls">
+          <button id="floor-toggle" class="small-button floor-toggle" type="button" aria-pressed="false">Ground Floor ⇄</button>
+          <select hidden aria-hidden="true" tabindex="-1" id="floor-select" aria-label="Floor"><option value="ground">Ground floor</option><option value="upper">Upper floor</option></select>
+        </div>
+        <div class="map-action-group map-toolbar-end">
+          <div class="map-action-group map-utilities" role="group" aria-label="Map tools"></div>
+          <button id="view-btn" class="small-button" type="button" aria-expanded="false" aria-controls="view-options">View</button>
+          <div id="view-options" class="view-options" role="group" aria-label="Display options" hidden>
+            <label class="view-switch">2 m grid<input id="grid-btn" type="checkbox" role="switch"><span aria-hidden="true"></span></label>
+            <label class="view-switch">Symbols<input id="symbols-btn" type="checkbox" role="switch"><span aria-hidden="true"></span></label>
+            <label class="view-switch">Badges<input id="badges-btn" type="checkbox" role="switch"><span aria-hidden="true"></span></label>
+            <label class="view-switch">Labels<input id="labels-btn" type="checkbox" role="switch"><span aria-hidden="true"></span></label>
+          </div>
+          <button id="edit-mode-btn" class="small-button" type="button">Edit mode</button>
+        </div>
+      </div>
       <div id="edit-toolbar" class="edit-toolbar" hidden>
-        <span class="toolbar-caption">ADD</span><button data-tool="point">Point</button><button data-tool="rectangle">Rectangle</button><button data-tool="circle">Circle</button><button data-tool="slot">Slot</button><button data-tool="polygon">Polygon</button><button data-tool="line">Line</button><button id="finish-btn" hidden>Finish shape</button><button id="cancel-draw-btn" hidden>Cancel</button>
+        <div class="map-action-group" role="group" aria-label="Add to the map">
+          <span class="toolbar-caption" aria-hidden="true">ADD</span>
+          <button data-tool="point">Point</button><button data-tool="rectangle">Rectangle</button><button data-tool="circle">Circle</button><button data-tool="slot">Slot</button><button data-tool="polygon">Polygon</button><button data-tool="line">Line</button>
+        </div>
+        <div id="drawing-actions" class="map-action-group" role="group" aria-label="Finish or cancel drawing">
+          <button id="finish-btn" hidden>Finish shape</button><button id="cancel-draw-btn" hidden>Cancel</button>
+        </div>
       </div>
       <div class="map-viewport" id="map-viewport">
         <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" role="group" aria-label="Facility map. Use the results list to select objects. Pan by dragging; zoom with the wheel or buttons." tabindex="0">
@@ -45,13 +124,12 @@
   </main>
   <dialog id="login-dialog"><form id="login-form"><div class="eyebrow">EDIT THE FACILITY MAP</div><h2 id="login-title">Choose a display name</h2><p id="login-description"></p><label>Name / username<input name="username" required maxlength="100" autocomplete="username" placeholder="Your name"></label><label id="password-label" hidden>Password<input name="password" type="password" autocomplete="current-password"></label><p id="login-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" id="login-cancel" class="secondary">Cancel</button><button type="submit" class="primary">Continue</button></div></form></dialog>
   <dialog id="activity-dialog" class="wide-dialog"><div class="dialog-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Recent changes</h2></div><button id="activity-close" class="icon-button" aria-label="Close recent changes">×</button></div><p class="muted">Shared changes and your own private changes. Select an entry to inspect its object, including deleted objects.</p><div id="activity-list"></div></dialog>
-  <dialog id="layers-dialog" class="wide-dialog"><div class="dialog-heading"><div><div class="eyebrow">MAP LAYERS</div><h2>Manage layers</h2></div><button id="layers-close" class="icon-button" aria-label="Close layers">×</button></div><p class="muted">Organise objects and choose their colours, default icons, and search aliases.</p><div id="layers-list"></div><button id="new-layer" class="primary">Add layer</button><div id="layer-editor" hidden></div></dialog>
+  <dialog id="layers-dialog" class="wide-dialog"><div class="dialog-heading"><div><div class="eyebrow">MAP LAYERS</div><h2>Manage layers</h2></div><button id="layers-close" class="icon-button" aria-label="Close layers">×</button></div><div id="layer-browser"><p class="muted">Organise objects and choose their colours, default icons, and search aliases.</p><div id="layers-list"></div><button id="new-layer" class="primary">Add layer</button></div><div id="layer-editor" hidden></div></dialog>
   <dialog id="confirm-dialog" class="confirm-popover" aria-labelledby="confirm-title"><h2 id="confirm-title">Discard changes?</h2><p id="confirm-message"></p><div class="dialog-actions"><button id="confirm-save" class="primary" hidden>Save and switch</button><button id="confirm-no" class="secondary">Keep editing</button><button id="confirm-yes" class="danger">Discard</button></div></dialog>
   <dialog id="photo-dialog" class="photo-dialog"><button id="photo-close" class="icon-button" aria-label="Close photo">×</button><img id="photo-full" alt="Object identification photo"><p id="photo-caption"></p></dialog>
   <dialog id="conflict-dialog" class="conflict-dialog"><div class="dialog-heading"><div><div class="eyebrow">CONCURRENT EDIT</div><h2>Review changes</h2></div><button id="conflict-close" class="icon-button" aria-label="Close comparison">×</button></div><p id="conflict-summary" class="muted"></p><form id="conflict-form"><div id="conflict-fields"></div><div class="dialog-actions"><button id="conflict-cancel" type="button" class="secondary">Keep draft</button><button type="submit" class="primary">Use reviewed changes</button></div></form></dialog>
   <dialog id="import-dialog" class="import-dialog"><div class="dialog-heading"><div><div class="eyebrow">REVIEW BEFORE SAVING</div><h2>Import objects</h2></div><button id="import-close" class="icon-button" aria-label="Close import">×</button></div><p class="muted">Stable external IDs match existing records. Missing rows do not delete objects. Photos remain attached to updated records.</p><a href="/api/import/template" class="text-button">Download CSV template</a><label class="import-file">UTF-8 CSV file<input id="import-file" type="file" accept=".csv,text/csv"></label><button id="import-preview" class="primary">Preview file</button><p id="import-error" class="error" role="alert"></p><div id="import-results"></div><button id="import-apply" class="primary" hidden>Apply reviewed changes</button></dialog>
   <dialog id="export-dialog"><div class="dialog-heading"><h2>Export data</h2><button id="export-close" class="icon-button" aria-label="Close export">×</button></div><p class="muted">Exports include shared objects and your own private objects, with visibility preserved. CSV can be imported again. JSON includes accessible revision histories. Photo files are backed up separately.</p><a href="/api/export.csv" class="primary download-link">Download editable CSV</a><button id="json-export" class="secondary">Download JSON</button><button id="performance-btn" class="secondary" hidden>Measure map performance</button><pre id="performance-results" hidden></pre></dialog>
-  <dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-heading"><h2 id="settings-title">Settings</h2><button id="settings-close" class="icon-button" aria-label="Close settings">×</button></div><p>Appearance settings are remembered in this browser.</p><div class="settings-fields"><label class="theme-picker"><span>App Theme</span><select id="theme-select"><option value="light">Light</option><option value="grey">Light Grey</option><option value="solarized">Solarized Light</option><option value="midnight">Midnight</option><option value="black">Black</option></select></label><label class="theme-picker"><span>Plan Theme</span><select id="plan-theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label><div id="line-settings"></div></div></dialog>
   <dialog id="account-dialog" aria-labelledby="account-title"><div class="dialog-heading"><h2 id="account-title">Your account</h2><button id="account-close" class="icon-button" aria-label="Close account">×</button></div><p id="account-name"></p><div class="account-actions"><button id="change-password-btn" class="secondary">Change password</button><button id="manage-users-btn" class="secondary" hidden>Manage users</button><button id="sign-out-btn" class="secondary">Sign out</button></div></dialog>
   <dialog id="password-dialog" aria-labelledby="password-title"><form id="password-form"><h2 id="password-title">Change password</h2><p id="password-description">Enter your current password and choose a new one.</p><label>Current password<input name="current_password" type="password" required maxlength="2000" autocomplete="current-password"></label><label>New password<input name="new_password" type="password" required minlength="10" maxlength="2000" autocomplete="new-password"></label><label>Repeat new password<input name="confirm_password" type="password" required minlength="10" maxlength="2000" autocomplete="new-password"></label><p class="form-hint">Use at least 10 characters.</p><p id="password-error" class="error" role="alert"></p><div class="dialog-actions"><button id="password-cancel" type="button" class="secondary">Cancel</button><button type="submit" class="primary">Change password</button></div></form></dialog>
   <dialog id="users-dialog" class="wide-dialog" aria-labelledby="users-title"><div class="dialog-heading"><h2 id="users-title">Manage users</h2><button id="users-close" class="icon-button" aria-label="Close user management">×</button></div><p>Deactivating accounts preserves their contributions in the map history. New and reset passwords must be changed at the next sign-in.</p><button id="new-user-btn" class="primary">Add user</button><button id="reload-users-btn" class="text-button">Reload list</button><p id="users-error" class="error" role="alert"></p><div id="users-list"></div><form id="user-form" hidden><h3 id="user-form-title">Add user</h3><label>Username<input name="username" required maxlength="100" autocomplete="off"></label><label>Role<select name="role"><option value="editor">Editor</option><option value="admin">Administrator</option></select></label><label class="account-check"><input name="active" type="checkbox" checked> Active account</label><label id="temporary-password-label">Temporary password<input name="password" type="password" minlength="10" maxlength="2000" autocomplete="new-password"></label><p id="temporary-password-hint" class="form-hint"></p><p id="user-form-error" class="error" role="alert"></p><div class="dialog-actions"><button id="user-form-cancel" type="button" class="secondary">Cancel</button><button type="submit" class="primary">Save account</button></div></form></dialog>
@@ -60,9 +138,9 @@
   <div id="toast" role="status" aria-live="polite" hidden></div>
   
 <dialog id="selected-export-dialog"><h2>Export selected objects</h2><p>Includes only selected records and their accessible histories. Visibility is preserved.</p><div class="dialog-actions"><button id="selected-csv" class="primary">CSV</button><button id="selected-json" class="secondary">JSON</button><button id="selected-export-close" class="secondary">Close</button></div></dialog>
-<dialog id="trash-dialog" class="batch-dialog"><div class="dialog-heading"><h2>Trash</h2><button id="trash-close" class="icon-button" aria-label="Close Trash">×</button></div><p>Recoverable deleted objects. Private objects remain owner-only. Nothing is erased automatically.</p><div class="batch-options"><label>Search<input id="trash-query" type="search"></label><label>Deleted by<select id="trash-person"><option value="">All users</option></select></label><label>From<input id="trash-after" type="date"></label><label>To<input id="trash-before" type="date"></label><select id="trash-floor" aria-label="Trash floor"><option value="">All floors</option></select><select id="trash-layer" aria-label="Trash layer"><option value="">All layers</option></select></div><p id="trash-count"></p><div class="trash-actions"><button id="trash-all" class="text-button">Select all matching</button><button id="trash-none" class="text-button">Select none</button><button id="trash-reload" class="text-button">Reload</button><select id="trash-page" aria-label="Trash page"></select></div><div id="trash-content"></div><button id="trash-restore" class="primary" disabled>Restore selected</button></dialog>
+<dialog id="trash-dialog" class="batch-dialog"><div class="dialog-heading"><h2>Trash</h2><button id="trash-close" class="icon-button" aria-label="Close Trash">×</button></div><p>Recoverable deleted objects. Private objects remain owner-only. Nothing is erased automatically.</p><div class="batch-options trash-filters"><label>Search<input id="trash-query" type="search"></label><label>Deleted by<select id="trash-person"><option value="">All users</option></select></label><label>From<input id="trash-after" type="date"></label><label>To<input id="trash-before" type="date"></label><label>Floor<select id="trash-floor"><option value="">All floors</option></select></label><label>Layer<select id="trash-layer"><option value="">All layers</option></select></label></div><p id="trash-count"></p><div class="trash-actions"><button id="trash-all" class="text-button">Select all matching</button><button id="trash-none" class="text-button">Select none</button><button id="trash-reload" class="text-button">Reload</button><select id="trash-page" aria-label="Trash page"></select></div><div id="trash-content"></div><button id="trash-restore" class="primary" disabled>Restore selected</button></dialog>
 <dialog id="print-dialog" class="batch-dialog"><div class="dialog-heading"><h2>Print plan</h2><button id="print-close" class="icon-button" aria-label="Close print preview">×</button></div><div class="batch-options"><label>Layout<select id="print-mode"><option value="map">Plan and visible objects</option><option value="index">Selected objects and index</option><option value="sheet">One sheet per selected object</option></select></label><label>Map area<select id="print-area"><option value="floor">Whole floor</option><option value="view">Current view</option><option value="selected">Fit to objects</option></select></label><label><input id="print-labels" type="checkbox" checked> Labels</label><label><input id="print-grid" type="checkbox"> Grid</label><label><input id="print-scale" type="checkbox" checked> Scale bar</label><label><input id="print-properties" type="checkbox" checked> Properties</label><label><input id="print-photos" type="checkbox"> Photos</label><label><input id="print-documents" type="checkbox"> Attachment names</label></div><p>Light print theme. Choose paper size, orientation or Save as PDF in the browser print dialog. Long object sheets may continue onto extra pages.</p><button id="print-now" class="primary">Print / Save as PDF</button><div id="print-preview"></div></dialog>
-<dialog id="batch-dialog" class="batch-dialog" aria-labelledby="batch-title"><div class="dialog-heading"><h2 id="batch-title">Edit selected objects</h2><button id="batch-close" class="icon-button" aria-label="Close batch editing">×</button></div><p>Enable only the fields you want to change. Only replacements of mixed values need confirmation.</p><div id="batch-fields"></div><p id="batch-error" class="error" role="alert"></p><div id="batch-review"></div><div class="dialog-actions"><button id="batch-cancel" class="secondary">Cancel</button><button id="batch-apply" class="primary" disabled>Apply changes</button></div></dialog>
+<dialog id="batch-dialog" class="batch-dialog" aria-labelledby="batch-title"><div class="dialog-heading"><h2 id="batch-title">Edit selected objects</h2><button id="batch-close" class="icon-button" aria-label="Close batch editing">×</button></div><div id="batch-fields"></div><div id="batch-review"></div><div class="dialog-footer"><div class="dialog-feedback"><p id="batch-status" role="status"></p><p id="batch-error" class="error" role="alert"></p></div><div class="dialog-actions"><button id="batch-cancel" class="secondary" type="button">Close</button><button id="batch-apply" class="primary" type="button" disabled>Apply</button></div></div></dialog>
 <noscript>This application needs JavaScript enabled.</noscript>
 </body>
 </html>

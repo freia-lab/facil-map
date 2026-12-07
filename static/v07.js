@@ -69,7 +69,6 @@ async function saveUser(e){
 const bind07=bindEvents;
 bindEvents=function(){
  bind07();
- $('#settings-btn').onclick=()=>$('#settings-dialog').showModal();$('#settings-close').onclick=()=>$('#settings-dialog').close();
  const previousIdentity=$('#identity-btn').onclick;
  $('#identity-btn').onclick=()=>{
   if(!state.session?.username||state.config.auth_mode!=='accounts')return previousIdentity();

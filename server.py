@@ -543,7 +543,7 @@ class AppServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'FREIA-Map/0.13.3'
+    server_version = 'FREIA-Map/0.14.0'
     idle_timeout = 30
     protocol_version = 'HTTP/1.1'
     def setup(self):

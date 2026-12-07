@@ -8,14 +8,39 @@ function selectedRecords(){return state.objects.filter(o=>selection.has(o.id)&&!
 function printRecords(){return selection.size?selectedRecords():selectedObject()&&!selectedObject().deleted?[selectedObject()]:[];}
 function selectionChanged(){pruneSelection();renderResults();renderMap();renderDetails();updateSelectionBar();}
 function updateSelectionBar(){const bar=$('#selection-bar');if(!bar)return;bar.hidden=!selection.size;$('#selection-count').textContent=selection.size+' selected · '+floorList().map(f=>f.name+': '+selectedRecords().filter(o=>objectFloorIds(o).includes(f.id)).length).join(' · ');$('#selection-delete').hidden=!state.session?.username;}
-renderResults=function(){pruneSelection();const records=matchedObjects();$('#results-heading').textContent=state.query?'Search results':'Objects';$('#result-count').textContent=records.length;$('#results').replaceChildren(...records.map(o=>el('button',{class:'result'+(selection.has(o.id)?' multi-selected':o.id===state.selected?' selected':''),role:'listitem',onclick:async e=>{if(e.ctrlKey||e.metaKey||selectMode){await toggleSelection(o);return;}selection.clear();updateSelectionBar();await selectObject(o,true);}},iconBadge(effectiveIcon(o),category(o.category).color),el('span',{},el('strong',{},o.title,isPrivate(o)?privateBadge():null),el('small',{},layerPath(o.category)+' · '+objectFloorIds(o).map(floorName).join(' / '))))));if(!records.length)$('#results').append(el('p',{class:'no-results'},'No matching objects.'));updateSelectionBar();};
+renderResults=function(){
+ pruneSelection();
+ const records=matchedObjects(),results=$('#results');
+ $('#results-heading').textContent=state.query?'Search results':'Objects';
+ $('#result-count').textContent=records.length;
+ if(records.length){
+  const items=records.map(o=>{
+   const selectedClass=selection.has(o.id)?' multi-selected':o.id===state.selected?' selected':'';
+   const button=el('button',{class:'result'+selectedClass,onclick:async e=>{
+    if(e.ctrlKey||e.metaKey||selectMode){await toggleSelection(o);return;}
+    selection.clear();updateSelectionBar();await selectObject(o,true);
+   }},iconBadge(effectiveIcon(o),category(o.category).color),
+   el('span',{},el('strong',{},o.title,isPrivate(o)?privateBadge():null),
+   el('small',{},layerPath(o.category)+' · '+objectFloorIds(o).map(floorName).join(' / '))));
+   return el('div',{role:'listitem'},button);
+  });
+  results.replaceChildren(el('div',{role:'list'},items));
+ }else{
+  results.replaceChildren(el('p',{class:'no-results'},'No matching objects.'));
+ }
+ updateSelectionBar();
+};
 const selectObject10=selectObject;selectObject=async function(...args){selection.clear();updateSelectionBar();return selectObject10(...args);};
 async function toggleSelection(o){if(!await settleDraft())return;if(!selection.size&&state.selected)selection.add(state.selected);selection.has(o.id)?selection.delete(o.id):selection.add(o.id);state.selected=null;selectionChanged();}
 const details10=renderDetails;
 renderDetails=function(){
  if(selection.size&&!state.draft){
   const records=selectedRecords(),list=el('div',{class:'results selected-object-list',role:'list'});
-  for(const o of records)list.append(el('button',{class:'result',role:'listitem',title:'View '+o.title,onclick:()=>selectObject(o,true)},iconBadge(effectiveIcon(o),category(o.category).color),el('span',{},el('strong',{},o.title,isPrivate(o)?privateBadge():null),el('small',{},layerPath(o.category)+' · '+objectFloorIds(o).map(floorName).join(' / ')+' · '+o.geometry.type))));
+  for(const o of records)list.append(el('div',{role:'listitem'},
+   el('button',{class:'result',title:'View '+o.title,onclick:()=>selectObject(o,true)},
+    iconBadge(effectiveIcon(o),category(o.category).color),
+    el('span',{},el('strong',{},o.title,isPrivate(o)?privateBadge():null),
+     el('small',{},layerPath(o.category)+' · '+objectFloorIds(o).map(floorName).join(' / ')+' · '+o.geometry.type)))));
   $('#detail-panel').replaceChildren(el('div',{class:'selection-details'},el('h2',{},selection.size+' objects selected'),el('p',{},'Use Edit selected, Print, Export or Hold Delete in the selection toolbar.')),list);return;
  }
  details10();
@@ -30,7 +55,7 @@ mapUp=function(e){if(!boxDrag&&selection.size&&state.drag&&!state.drag.moved&&st
 async function deleteSelection(){const records=selectedRecords();if(!records.length)return;if(!await confirmNear($('#selection-delete'),'Move '+records.length+' objects to Trash?\n'+records.slice(0,15).map(o=>o.title).join('\n')+(records.length>15?'\n…and '+(records.length-15)+' more':''),{title:'Delete selected objects?',accept:'Move to Trash',cancel:'Cancel'}))return;state.busy=true;try{const r=await api('/object-batch',{method:'POST',body:{action:'delete',objects:records.map(o=>({id:o.id,version:o.version}))}});r.objects.forEach(replaceObject);selection.clear();renderAll();toast('Objects moved to Trash.');}catch(e){toast(e.message);selection.clear();}finally{state.busy=false;await refresh(true);}}
 function downloadBlob(data,name,type){const url=URL.createObjectURL(new Blob([data],{type})),a=el('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function exportSelected(csv){const who=accountViewer(),ids=[...selection];if(!ids.length)return;try{if(csv){const res=await fetch('/api/export-selected.csv',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});if(!res.ok)throw Error((await res.json()).error);const text=await res.text();if(who!==accountViewer())throw Error('Your account changed. Select objects again.');downloadBlob(text,'freia-selected.csv','text/csv');}else downloadBlob(JSON.stringify(await api('/export-selected',{method:'POST',body:{ids}}),null,2),'freia-selected.json','application/json');}catch(e){toast(e.message);}}
-renderCategories=function(){if(!state.config)return;const root=$('#categories');root.replaceChildren();const render=(parent,depth)=>{for(const c of state.config.categories.filter(x=>(x.parent_id||null)===parent)){const branch=layerBranch(c.id),shown=[...branch].filter(id=>state.categories.has(id)).length,children=branch.size>1,input=el('input',{type:'checkbox','aria-label':layerPath(c.id),onchange:()=>{for(const id of branch)input.checked?state.categories.add(id):state.categories.delete(id);selectionChanged();renderCategories();}});input.checked=shown===branch.size;input.indeterminate=shown>0&&shown<branch.size;const row=el('div',{class:'tree-row',style:{paddingLeft:(depth*14)+'px'}},children?el('button',{class:'tree-expand',type:'button','aria-label':'Expand or collapse '+c.name,'aria-expanded':String(!collapsedLayers.has(c.id)),onclick:()=>{collapsedLayers.has(c.id)?collapsedLayers.delete(c.id):collapsedLayers.add(c.id);renderCategories();}},collapsedLayers.has(c.id)?'▸':'▾'):el('span',{class:'tree-expand'},''),el('label',{class:'layer-row'},input,el('span',{class:'layer-dot',style:{background:c.color}}),c.name,el('span',{class:'layer-count'},state.objects.filter(o=>!o.deleted&&branch.has(o.category)&&inObjectScope(o)).length)));root.append(row);if(!collapsedLayers.has(c.id))render(c.id,depth+1);}};render(null,0);};
+renderCategories=function(){if(!state.config)return;const root=$('#categories');root.replaceChildren();const render=(parent,depth)=>{for(const c of state.config.categories.filter(x=>(x.parent_id||null)===parent)){const branch=layerBranch(c.id),shown=[...branch].filter(id=>state.categories.has(id)).length,children=branch.size>1,input=el('input',{type:'checkbox','data-layer-control':c.id,'aria-label':layerPath(c.id),onchange:()=>{for(const id of branch)input.checked?state.categories.add(id):state.categories.delete(id);selectionChanged();renderCategories();}});input.checked=shown===branch.size;input.indeterminate=shown>0&&shown<branch.size;const row=el('div',{class:'tree-row',style:{paddingLeft:(depth*14)+'px'}},children?el('button',{class:'tree-expand',type:'button','data-layer-control':c.id,'aria-label':'Expand or collapse '+c.name,'aria-expanded':String(!collapsedLayers.has(c.id)),onclick:()=>{collapsedLayers.has(c.id)?collapsedLayers.delete(c.id):collapsedLayers.add(c.id);renderCategories();}},collapsedLayers.has(c.id)?'▸':'▾'):el('span',{class:'tree-expand'},''),el('label',{class:'layer-row'},input,el('span',{class:'layer-dot',style:{background:c.color}}),c.name,el('span',{class:'count layer-count'},state.objects.filter(o=>!o.deleted&&branch.has(o.category)&&inObjectScope(o)).length)));root.append(row);if(!collapsedLayers.has(c.id))render(c.id,depth+1);}};render(null,0);};
 const editor10=renderEditor;renderEditor=function(){selection.clear();updateSelectionBar();editor10();const s=$('#object-category');if(s)for(const option of s.children)option.textContent=layerPath(option.value);};
 let managerExpanded=new Set(),managerLoadTicket=0;
 async function loadLayerManager(){
@@ -50,11 +75,11 @@ function renderLayerManager(){
 }
 async function addChildLayer(parent){
  const before=state.layerDraft;await editLayer(null);if(!state.layerDraft||state.layerDraft===before||state.layerDraft.id)return;
- const form=$('#layer-form'),select=$('select[name=parent_id]',form);select.value=parent.id;select.onchange();state.layerDraft.parent_id=parent.id;managerExpanded.add(parent.id);
+ const form=$('#layer-form'),select=$('select[name=parent_id]',form);select.value=parent.id;select.onchange();state.layerDraft.parent_id=parent.id;layerDraftBaseline=layerFormSnapshot();managerExpanded.add(parent.id);
 }
 const openLayers10=openLayers;openLayers=async function(){managerExpanded.clear();return openLayers10();};
-const layerEdit10=editLayer;editLayer=async function(layer){const previous=state.layerDraft;await layerEdit10(layer);if(!state.layerDraft||state.layerDraft===previous)return;const form=$('#layer-form'),d=state.layerDraft,parent=el('select',{name:'parent_id'}),forbidden=d.id?layerBranch(d.id):new Set();parent.append(el('option',{value:''},'Top level'),...state.config.categories.filter(c=>!forbidden.has(c.id)).map(c=>el('option',{value:c.id},layerPath(c.id))));parent.value=d.parent_id||'';parent.onchange=()=>{if(!layer&&parent.value)for(const key of ['color','icon'])$('input[name=inherit_'+key+']',form).checked=true;};for(const k of ['color','icon'])if(d['own_'+k])d[k]=d['own_'+k];const color=$('input[name=color]',form);if(color)color.value=d.color;form.insertBefore(labelField('Parent layer',parent),form.children[1]);for(const key of ['color','icon']){const input=el('input',{type:'checkbox',name:'inherit_'+key});input.checked=Boolean(d['inherit_'+key]);form.insertBefore(el('label',{class:'inline-check'},input,' Inherit '+key+' from parent'),form.querySelector('.dialog-actions'));}};
-const removeLayer10=removeLayer;removeLayer=async function(layer){await removeLayer10(layer);const select=$('select[name=replacement]',$('#layer-editor'));if(select){const branch=layerBranch(layer.id);for(const option of [...select.children])if(branch.has(option.value))option.remove();$('#layer-editor').prepend(el('p',{class:'muted'},'Child layers will move under the destination layer. Move children first if you need a different arrangement.'));}};
+const layerEdit10=editLayer;editLayer=async function(layer){const previous=state.layerDraft;await layerEdit10(layer);if(!state.layerDraft||state.layerDraft===previous)return;const form=$('#layer-form'),d=state.layerDraft,parent=el('select',{name:'parent_id'}),forbidden=d.id?layerBranch(d.id):new Set();parent.append(el('option',{value:''},'Top level'),...state.config.categories.filter(c=>!forbidden.has(c.id)).map(c=>el('option',{value:c.id},layerPath(c.id))));parent.value=d.parent_id||'';parent.onchange=()=>{if(!layer&&parent.value)for(const key of ['color','icon'])$('input[name=inherit_'+key+']',form).checked=true;};for(const k of ['color','icon'])if(d['own_'+k])d[k]=d['own_'+k];const color=$('input[name=color]',form);if(color)color.value=d.color;form.insertBefore(labelField('Parent layer',parent),form.children[1]);for(const key of ['color','icon']){const input=el('input',{type:'checkbox',name:'inherit_'+key});input.checked=Boolean(d['inherit_'+key]);form.insertBefore(el('label',{class:'inline-check'},input,' Inherit '+key+' from parent'),form.querySelector('.dialog-actions'));}layerDraftBaseline=layerFormSnapshot();};
+const removeLayer10=removeLayer;removeLayer=async function(layer){await removeLayer10(layer);const select=$('select[name=replacement]',$('#layer-editor'));if(select){const branch=layerBranch(layer.id);for(const option of [...select.children])if(branch.has(option.value))option.remove();$('#layer-editor').prepend(el('p',{class:'muted'},'Child layers will move under the destination layer. Move children first if you need a different arrangement.'));layerDraftBaseline=layerFormSnapshot();}};
 const layerSave10=saveLayer;saveLayer=async function(e){const f=e.target,d=state.layerDraft;d.parent_id=$('select[name=parent_id]',f)?.value||null;d.inherit_color=Boolean($('input[name=inherit_color]',f)?.checked);d.inherit_icon=Boolean($('input[name=inherit_icon]',f)?.checked);return layerSave10(e);};
 const api10=api;api=async function(path,options={}){if(options.body&&path.startsWith('/layers')&&state.layerDraft&&!state.layerDraft.removing)options={...options,body:{...options.body,parent_id:state.layerDraft.parent_id,inherit_color:state.layerDraft.inherit_color,inherit_icon:state.layerDraft.inherit_icon}};return api10(path,options);};
 async function openTrash(){if(!await settleDraft())return;$('#trash-dialog').showModal();await reloadTrash();}
@@ -76,10 +101,22 @@ let deleteKeyDown=false,deleteKeyButton=null,deleteKeyTriggered=false;
 function stopDeleteKey(){if(deleteKeyButton)deleteKeyButton.onpointerup({});deleteKeyDown=false;deleteKeyButton=null;deleteKeyTriggered=false;}
 function deleteKey(e){if(e.key!=='Delete')return;if(e.type==='keyup'){e.preventDefault();stopDeleteKey();return;}if(deleteKeyDown){e.preventDefault();return;}if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable],dialog')||state.busy||state.setup||state.measure)return;if(!state.draft&&!selection.size&&selectedObject()&&state.session?.username){selection.add(state.selected);state.selected=null;selectionChanged();}const button=selection.size?$('#selection-delete'):state.draft?.id?$('#delete-btn'):null;if(!button||button.disabled||button.hidden)return;e.preventDefault();deleteKeyDown=true;deleteKeyButton=button;button.onpointerdown({button:0,preventDefault(){}});}
 const identity10=renderIdentity;renderIdentity=function(){const before=lastPrivateViewer;identity10();if(before!==lastPrivateViewer){selection.clear();trashRows=[];trashPicked.clear();trashTicket++;$('#trash-content')?.replaceChildren();$('#print-preview')?.replaceChildren();for(const id of ['trash-dialog','print-dialog'])$('#'+id)?.close();}};
-const toolbar10=updateToolbar;updateToolbar=function(){if(state.edit||state.tool){selectMode=false;$('#select-mode')?.setAttribute('aria-pressed','false');}toolbar10();};
-const bind10=bindEvents;bindEvents=function(){bind10();$('.toolbar-actions').prepend(el('button',{id:'select-mode',class:'small-button','aria-pressed':'false',onclick:async()=>{if(!await settleDraft())return;state.edit=false;state.explicitEdit=false;selectMode=!selectMode;if(selectMode&&state.selected){selection.add(state.selected);state.selected=null;}$('#select-mode').setAttribute('aria-pressed',String(selectMode));updateToolbar();renderAll();}},'Select'));
+const toolbar10=updateToolbar;updateToolbar=function(){
+ if(state.edit||state.tool||state.measure)selectMode=false;
+ $('#select-mode')?.setAttribute('aria-pressed',String(selectMode));
+ $('#map').classList.toggle('box-selecting',selectMode);
+ toolbar10();
+};
+const bind10=bindEvents;bindEvents=function(){bind10();$('.map-utilities').prepend(el('button',{id:'select-mode',class:'small-button','aria-pressed':'false',onclick:async()=>{if(state.setup||!await settleDraft())return;
+ state.edit=false;state.explicitEdit=false;selectMode=!selectMode;
+ if(selectMode&&state.measure){
+  state.measure=false;state.measurePoints=[];state.measureFinished=false;
+  $('#measure-btn').setAttribute('aria-pressed','false');
+ }
+ if(selectMode&&state.selected){selection.add(state.selected);state.selected=null;}
+ renderAll();}},'Select'));
  const bar=el('div',{id:'selection-bar',hidden:true},el('span',{id:'selection-count'}),el('button',{class:'secondary',onclick:()=>{selection.clear();selectionChanged();}},'Clear'),el('button',{class:'secondary',onclick:openPrint},'Print'),el('button',{class:'secondary',onclick:()=>$('#selected-export-dialog').showModal()},'Export'),holdButton(el('button',{id:'selection-delete',class:'danger',type:'button'},'Hold Delete'),deleteSelection));$('.map-panel').insertBefore(bar,$('#map-viewport'));
- $('header nav').insertBefore(el('button',{class:'header-button',onclick:openPrint},'Print'),$('#export-btn'));$('header nav').insertBefore(el('button',{class:'header-button',onclick:openTrash},'Trash'),$('#export-btn'));
+ $('#print-btn').onclick=openPrint;$('#trash-btn').onclick=openTrash;
  $('#selected-csv').onclick=()=>exportSelected(true);$('#selected-json').onclick=()=>exportSelected(false);$('#selected-export-close').onclick=()=>$('#selected-export-dialog').close();
  $('#trash-close').onclick=()=>$('#trash-dialog').close();$('#trash-reload').onclick=reloadTrash;$('#trash-none').onclick=()=>{trashPicked.clear();renderTrash();};$('#trash-restore').onclick=restoreTrash;for(const id of ['trash-query','trash-person','trash-after','trash-before','trash-floor','trash-layer','trash-page'])$('#'+id).oninput=renderTrash;
  $('#trash-floor').onfocus=()=>{const s=$('#trash-floor'),v=s.value;s.replaceChildren(el('option',{value:''},'All floors'),...floorList().map(f=>el('option',{value:f.id},f.name)));s.value=v;};$('#trash-layer').onfocus=()=>{const s=$('#trash-layer'),v=s.value;s.replaceChildren(el('option',{value:''},'All layers'),...state.config.categories.map(c=>el('option',{value:c.id},layerPath(c.id))));s.value=v;};

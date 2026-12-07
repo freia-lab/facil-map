@@ -2,8 +2,47 @@
 .line-sections h3{margin:0 0 12px;font-size:12px}.line-section-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:10px}
 .line-section-row select{width:auto;flex:1;min-width:100px;margin:0;font-size:10px;padding:6px}.line-section-row>span{flex:1;min-width:90px}.line-section-row .text-button{font-size:10px}
 .line-continue{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.line-continue select{flex:1;min-width:100px;width:auto;margin:0}.line-continue button{font-size:11px}
-.vertices-scroll th,.vertices-scroll td{font-size:10px;text-align:left}.vertices-scroll select{font-size:10px;padding:6px;min-width:90px}.vertices-scroll input:disabled{opacity:.5}
+.route-vertices {
+  display: grid;
+  gap: 8px;
+  max-height: min(360px, 50dvh);
+  margin-top: 12px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.route-vertex {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.route-vertex legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.route-coordinates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(86px, 100%), 1fr));
+  gap: 8px;
+}
+.editor-form .route-vertex label { margin: 0; }
+.editor-form .route-vertex > label { margin-top: 8px; }
+.route-coordinates input {
+  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.route-coordinates input::-webkit-inner-spin-button,
+.route-coordinates input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.route-coordinates input:disabled { opacity: .65; }
+.route-end {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .route-other{cursor:pointer}.route-hit{cursor:inherit}.route-transition{pointer-events:none}.route-transition text{font-family:system-ui,sans-serif}
-#continue-line-floor{order:1}#finish-btn,#cancel-draw-btn{order:2}
 
 .route-legend{font-size:10px;color:var(--muted);line-height:1.6}

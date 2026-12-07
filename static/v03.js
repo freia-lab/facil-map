@@ -1,6 +1,6 @@
 'use strict';
-Object.assign(state,{floor:'ground',searchAll:false,base:null,explicitEdit:false,syncToken:null,mapNodes:new Map(),orderKey:'',lastScale:null,mapFrame:null,mapFull:false,matchCache:new Map(),importPreview:null,conflict:null});
-const themes=['light','grey','solarized','midnight','black'];
+Object.assign(state,{floor:'ground',searchAll:true,base:null,explicitEdit:false,syncToken:null,mapNodes:new Map(),orderKey:'',lastScale:null,mapFrame:null,mapFull:false,matchCache:new Map(),importPreview:null,conflict:null});
+const themes=['light','grey','medium-grey','solarized','midnight','black'];
 const floorList=()=>state.config.floors||[{id:'ground',name:'Ground floor',width:state.config.width,height:state.config.height,plan_url:state.config.plan_url}];
 const floorName=id=>floorList().find(f=>f.id===id)?.name||id;
 const onCurrentFloor=o=>objectFloorIds(o).includes(state.floor);
@@ -16,7 +16,11 @@ function draftIsDirty(){if(!state.draft)return false;if(!state.base)return true;
 function updateDirty(){const dirty=draftIsDirty();const badge=$('#dirty-indicator');if(badge){badge.textContent=dirty?'Unsaved changes':'No changes';badge.classList.toggle('dirty',dirty);}const save=$('#save-btn');if(save&&!state.busy)save.disabled=!dirty;}
 setTheme=function(theme){if(!themes.includes(theme))theme='light';document.documentElement.dataset.theme=theme;try{localStorage.setItem('freia-theme',theme);}catch{}updateThemeButton();};
 function setPlanTheme(value){document.documentElement.dataset.plan=['auto','light','dark'].includes(value)?value:'auto';try{localStorage.setItem('freia-plan-theme',document.documentElement.dataset.plan);}catch{}updateThemeButton();}
-updateThemeButton=function(){const t=document.documentElement.dataset.theme||'light';$('#theme-select').value=t;$('#plan-theme').value=document.documentElement.dataset.plan||'auto';};
+updateThemeButton=function(){
+ const {theme='light',plan='auto'}=document.documentElement.dataset;
+ for(const input of $$('input[name=app-theme]'))input.checked=input.value===theme;
+ for(const input of $$('input[name=plan-theme]'))input.checked=input.value===plan;
+};
 const confirmV2=confirmNear;
 confirmNear=function(anchor,message,options){$('#confirm-save').hidden=true;return confirmV2(anchor,message,options);};
 function positionPrompt(anchor){
@@ -96,7 +100,13 @@ renderEditor=function(){
  const description=el('textarea',{name:'description',rows:4,maxlength:10000});description.value=d.description;
  const tags=el('input',{name:'tags',value:d.tags.join(', ')}),details=el('textarea',{name:'details',rows:3}),links=el('textarea',{name:'links',rows:3});details.value=d.details.map(r=>r.label+' | '+r.value).join('\n');links.value=d.links.map(r=>r.label+' | '+r.url).join('\n');
  form.append(labelField('Name',title),labelField('External ID',el('input',{name:'external_id',value:d.external_id||'',maxlength:160}), 'Stable ID for import matching; generated if left blank.'),labelField('Floor',floors),labelField('Layer',cats),labelField('Status',statuses),labelField('Description',description),labelField('Keywords',tags,'Separate keywords with commas.'),labelField('Technical details',details,'One per line: label | value'),labelField('Related links',links,'One per line: label | https://address'),el('div',{id:'draft-photos'}),el('p',{class:'error',id:'form-error',role:'alert'}),el('div',{id:'conflict-box',hidden:true}));
- form.append(el('div',{class:'editor-actions'},el('button',{type:'submit',class:'primary',id:'save-btn'},'Save object'),el('button',{type:'button',class:'secondary',onclick:async e=>{if(await discardDraft(e.currentTarget)){renderDetails();renderMap();updateToolbar();}}},'Cancel')));
+ const saveActions=el('div',{class:'editor-save-actions'},
+  el('button',{type:'submit',class:'primary',id:'save-btn'},'Save object'),
+  el('button',{type:'button',class:'secondary',onclick:async e=>{
+   if(await discardDraft(e.currentTarget)){renderDetails();renderMap();updateToolbar();}
+  }},'Cancel')
+ );
+ form.append(el('div',{class:'editor-actions',role:'group','aria-label':'Draft actions'},saveActions));
  if(d.id)form.append(el('button',{type:'button',class:'danger',style:{marginTop:'18px'},onclick:deleteDraft},'Delete object'));
  if(d.geometry.type==='point'){const picker=iconPicker(d.icon||null,value=>{d.icon=value;renderMap();updateDirty();},()=>layerIcon(category(cats.value)));form.insertBefore(labelField('Icon',picker),form.firstChild);cats.addEventListener('change',()=>picker.refresh());}
  $('#detail-panel').replaceChildren(el('div',{class:'editor-heading'},el('div',{class:'eyebrow'},d.id?'EDIT OBJECT':'NEW OBJECT'),el('h2',{},d.id?'Update the record':'Mark a place'),el('span',{id:'dirty-indicator',class:'dirty-indicator'},'No changes'),el('p',{},'Drag the shape or its white handles to adjust it.'+(state.explicitEdit?' Edit mode stays active between objects.':' Saving or cancelling returns to viewing.'))),form);renderDraftPhotos();updateDirty();

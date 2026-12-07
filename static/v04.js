@@ -109,7 +109,7 @@ function renderOverlay(){
  const scale=$('#scale-indicator');if(m){const nice=readableScale(120*u*m);scale.hidden=false;scale.style.width=(nice/m/u)+'px';scale.textContent=Number(nice.toPrecision(4))+' m';}else scale.hidden=true;
  $('#grid-btn').disabled=!m;$('#measure-btn').disabled=!m;
  const cursor=state.pointer?displayPoint(state.pointer):null;
- $('#map-status').textContent=state.pointer&&inPlan(state.pointer)?'X: '+cursor[0].toFixed(1)+' px'+(m?', '+(cursor[0]*m).toFixed(2)+' m':'')+' · Y: '+cursor[1].toFixed(1)+' px'+(m?', '+(cursor[1]*m).toFixed(2)+' m · '+zone(state.pointer):''):(m?'Calibrated · '+(state.measure?'Measure: click vertices · Enter finishes · Escape clears':'Pixels from grid anchor'): 'Pixels from grid anchor · Set scale in Map setup');
+ $('#map-status').textContent=state.pointer&&inPlan(state.pointer)?'X: '+cursor[0].toFixed(1)+' px'+(m?', '+(cursor[0]*m).toFixed(2)+' m':'')+' · Y: '+cursor[1].toFixed(1)+' px'+(m?', '+(cursor[1]*m).toFixed(2)+' m · '+zone(state.pointer):''):(m?'Calibrated · '+(state.measure?(typeof measurementHelp==='function'?measurementHelp():'Measure: click the plan to add points'):'Pixels from grid anchor'): 'Pixels from grid anchor · Set scale in Map setup');
  if(state.activeVertex!==null&&state.draft){const p=state.draft.geometry.points[state.activeVertex];if(p)layer.append(svgEl('circle',{cx:p[0],cy:p[1],r:9*u,fill:'none',stroke:'#e4514c','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}
 }
 const map04=renderMap;renderMap=function(full=true){if(full)extentCache=null;map04(full);renderOverlay();syncGeometryFields();};
@@ -137,7 +137,7 @@ function captureMode(mode){state.setup.capture=mode;updateSurveyCursor();state.s
 async function openSetup(){if(!await settleDraft())return;state.tool=null;state.drawing=[];state.measure=false;state.measurePoints=[];renderAll();try{const latest=await api('/map-settings');state.setup={...clone(latest),replacement:null,capture:null,picked:[]};state.config.map_settings=latest;state.config.floors=latest.floors;planAppearance();renderSetup();$('#setup-dialog').showModal();renderOverlay();}catch(e){toast(e.message);}}
 function abandonSetup(){state.setup=null;$('#setup-dialog').close();$('#survey-help').hidden=true;planAppearance();renderOverlay();}
 function renderSetup(){updateSurveyCursor();const s=state.setup,container=$('#setup-content');container.replaceChildren();
- container.append(el('p',{class:'muted'},'Administrator setup · Shared by both floors. Changes apply only when saved. Demo mode grants setup access to local signed-in names.'),el('p',{},'Revision '+s.version+' · '+(s.metres_per_pixel?Number(s.metres_per_pixel.toPrecision(6))+' m / plan pixel':'Scale not calibrated')));
+ container.append(el('p',{class:'muted'},'Administrator setup · Shared by both floors. Changes apply only when saved.'+(state.config.auth_mode==='demo'?' Demo mode grants setup access to local signed-in names.':'')),el('p',{},'Revision '+s.version+' · '+(s.metres_per_pixel?Number(s.metres_per_pixel.toPrecision(6))+' m / plan pixel':'Scale not calibrated')));
  const metres=el('input',{type:'number',min:0,step:'any',value:s.calibration?.metres||'',id:'known-metres'});
  const pixelDistance=el('input',{type:'number',min:1,step:'any',placeholder:'Optional: enter pixel length directly',id:'known-pixels'});
  container.append(el('h3',{},'Scale calibration'),labelField('Known distance (m)',metres),labelField('Equivalent length (plan px)',pixelDistance),el('button',{type:'button',class:'secondary',onclick:()=>{const mm=Number(metres.value),px=Number(pixelDistance.value);if(!(mm>0)){setupMessage('Enter the known distance in metres first.');return;}s.knownMetres=mm;if(px>=1){s.calibration={a:[0,0],b:[px,0],metres:mm};s.metres_per_pixel=mm/px;setupMessage('Draft calibration: '+s.metres_per_pixel+' m / pixel. Save to apply.');renderOverlay();}else captureMode('calibrate');}},'Set scale / select two points'),el('button',{type:'button',class:'text-button',onclick:()=>{s.knownMetres=Number(metres.value);if(!(s.knownMetres>0)){setupMessage('Enter the known check distance first.');return;}captureMode('verify');}},'Check another known distance'));
@@ -176,8 +176,30 @@ mapUp=function(e){const d=state.drag,p=mapPoint(e),special=state.measure||state.
 const bind04=bindEvents;bindEvents=function(){
  $('#map').append(svgEl('g',{id:'survey-layer','pointer-events':'none'}));
  $('#map-viewport').append(el('div',{id:'scale-indicator',hidden:true}),el('div',{id:'survey-help',hidden:true},el('span',{id:'survey-help-text'}),el('button',{type:'button',class:'secondary',onclick:()=>{if(!state.setup)return;state.setup.capture=null;state.setup.picked=[];$('#survey-help').hidden=true;renderSetup();$('#setup-dialog').showModal();}},'Return to setup')));
- $('.toolbar-actions').prepend(el('button',{id:'grid-btn',class:'small-button','aria-pressed':'false',onclick:()=>{state.grid=!state.grid;$('#grid-btn').setAttribute('aria-pressed',String(state.grid));renderOverlay();}},'2 m grid'),el('button',{id:'measure-btn',class:'small-button','aria-pressed':'false',onclick:async()=>{if(state.setup)return;if(!state.measure&&!await settleDraft())return;state.tool=null;state.drawing=[];state.measure=!state.measure;state.measurePoints=[];$('#measure-btn').setAttribute('aria-pressed',String(state.measure));renderAll();}},'Measure'),el('button',{id:'setup-btn',class:'small-button',hidden:true,onclick:()=>{state.measure=false;state.measurePoints=[];openSetup();}},'Map setup'));
- const dialog=el('dialog',{id:'setup-dialog',class:'wide-dialog'},el('div',{class:'dialog-heading'},el('h2',{},'Map setup'),el('button',{type:'button',class:'secondary',onclick:()=>{$('#setup-dialog').close();$('#survey-help').hidden=false;$('#survey-help-text').textContent='Landmarks visible · Pan and zoom, then return to setup.';}},'Minimize'),el('button',{type:'button',class:'icon-button','aria-label':'Cancel map setup',onclick:abandonSetup},'×')),el('div',{id:'setup-content'}),el('p',{id:'setup-message',role:'status'}),el('div',{class:'dialog-actions'},el('button',{id:'setup-save',type:'button',class:'primary',onclick:saveSetup},'Apply setup'),el('button',{type:'button',class:'secondary',onclick:abandonSetup},'Cancel')),el('hr'),el('button',{type:'button',class:'text-button',onclick:setupHistory},'Show setup revisions / rollback'),el('div',{id:'setup-history'}));document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();abandonSetup();});
+ const grid=$('#grid-btn');
+ grid.checked=state.grid;
+ grid.onchange=()=>{state.grid=grid.checked;renderOverlay();};
+ $('.map-utilities').append(el('button',{id:'measure-btn',class:'small-button','aria-pressed':'false',onclick:async()=>{if(state.setup)return;if(!state.measure&&!await settleDraft())return;state.tool=null;state.drawing=[];state.measure=!state.measure;state.measurePoints=[];$('#measure-btn').setAttribute('aria-pressed',String(state.measure));renderAll();}},'Measure'));
+ $('.map-floor-actions').append(el('button',{id:'setup-btn',class:'small-button',hidden:true,onclick:()=>{state.measure=false;state.measurePoints=[];openSetup();}},'Map setup'));
+ const dialog=el('dialog',{id:'setup-dialog',class:'wide-dialog','aria-labelledby':'setup-title'},
+  el('div',{class:'dialog-heading'},
+   el('h2',{id:'setup-title'},'Map setup'),
+   el('button',{type:'button',class:'secondary',onclick:()=>{
+    $('#setup-dialog').close();
+    $('#survey-help').hidden=false;
+    $('#survey-help-text').textContent='Landmarks visible · Pan and zoom, then return to setup.';
+   }},'Minimize'),
+   el('button',{type:'button',class:'icon-button','aria-label':'Cancel map setup',onclick:abandonSetup},'×')),
+  el('div',{id:'setup-content'}),el('hr'),
+  el('button',{type:'button',class:'text-button',onclick:setupHistory},'Show setup revisions / rollback'),
+  el('div',{id:'setup-history'}),
+  el('div',{class:'dialog-footer'},
+   el('div',{class:'dialog-feedback'},el('p',{id:'setup-message',role:'status'})),
+   el('div',{class:'dialog-actions'},
+    el('button',{id:'setup-save',type:'button',class:'primary',onclick:saveSetup},'Apply setup'),
+    el('button',{type:'button',class:'secondary',onclick:abandonSetup},'Cancel'))));
+ document.body.append(dialog);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();abandonSetup();});
  bind04();$('#map').addEventListener('pointerleave',()=>{state.pointer=null;renderOverlay();});
  window.addEventListener('beforeunload',e=>{if(state.setup){e.preventDefault();e.returnValue='';}});
  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.closest('input,textarea,select,dialog'))return;if(state.setup?.capture){state.setup.capture=null;$('#survey-help').hidden=true;renderSetup();$('#setup-dialog').showModal();}state.measure=false;state.measurePoints=[];$('#measure-btn').setAttribute('aria-pressed','false');state.placingCopy=false;renderOverlay();});

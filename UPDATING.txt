@@ -239,3 +239,9 @@ v0.13.3 (2026-11-25)
   side arrows/header counter, and more compact dialog headers.
 - No data migration or plan/coordinate changes. Stop the app, replace code while
   preserving data, restart and refresh the browser.
+
+
+v0.14.0 (2026-12-03)
+- Updated map badges, search and layers, editing, batch actions and menus.
+- No data migration. Preserve the complete data directory, replace the
+  application files, restart the server, and refresh the browser.

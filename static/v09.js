@@ -11,7 +11,7 @@ function privateBadge(){return el('span',{class:'private-badge'},'Private');}
 const results09=renderResults;renderResults=function(){results09();const rows=matchedObjects();$$('.result',$('#results')).forEach((node,i)=>{if(isPrivate(rows[i]))node.querySelector('strong').append(' ',privateBadge());});};
 const details09=renderDetails;renderDetails=function(){details09();if(!state.draft&&isPrivate(selectedObject()))$('.detail-header')?.append(privateBadge());};
 const map09=renderMap;renderMap=function(...args){
- const previousScale=state.lastScale;map09(...args);if(!state.config||(args[0]===false&&previousScale===state.lastScale))return;const u=screenUnit(),objects=new Map(state.objects.map(o=>[o.id,o]));
+ const previousScale=state.lastScale;map09(...args);if(!state.config||(args[0]===false&&previousScale===state.lastScale)||typeof compactObjectBadge==='function')return;const u=screenUnit(),objects=new Map(state.objects.map(o=>[o.id,o]));
  for(const [id,node] of state.mapNodes){const o=objects.get(id);let badge=node.group.querySelector('.private-marker');if(!isPrivate(o)){badge?.remove();continue;}if(!badge){badge=svgEl('g',{class:'private-marker','pointer-events':'none'});const title=svgEl('title');title.textContent='Private — only you can see this object';badge.append(title,svgEl('rect',{x:0,y:4,width:9,height:7,rx:1}),svgEl('path',{d:'M2 4V2.7a2.5 2.5 0 015 0V4',fill:'none'}));node.group.append(badge);}const p=routeLabelPoint(o),point=o.geometry.type==='point';badge.setAttribute('transform',`translate(${p[0]+(point?11:2)*u} ${p[1]+(point?7:0)*u}) scale(${u})`);}
 };
 const duplicate09=makeDuplicate;makeDuplicate=function(o){const copy=duplicate09(o);copy.visibility=accountViewer()?'private':'shared';return copy;};
@@ -20,7 +20,7 @@ const editor09=renderEditor;renderEditor=function(){
  save.textContent=isPrivate(d)?'Save privately':'Save object';
  const notice=el('p',{class:'visibility-notice'},isPrivate(d)?'Private · Visible only to you. Publish later from My private objects.':'Shared · Saved changes are visible to everyone.');form.insertBefore(notice,form.firstChild);
  if(!d.id&&accountViewer()){
-  save.textContent='Save privately';actions.insertBefore(el('button',{id:'publish-new-btn',type:'button',class:'secondary',onclick:saveNewShared},'Save and publish'),actions.children[1]);
+  save.textContent='Save privately';actions.append(el('button',{id:'publish-new-btn',type:'button',class:'secondary',onclick:saveNewShared},'Save and publish'));
  }
 };
 async function saveNewShared(event){
@@ -89,6 +89,6 @@ function holdButton(button,action,duration=1000){
 }
 const editor091=renderEditor;renderEditor=function(){
  cancelActiveHold();editor091();const form=$('#editor-form'),actions=form.querySelector('.editor-actions'),remove=form.querySelector('.danger');
- if(remove){remove.remove();actions.classList.add('delete-actions');actions.append(holdButton(el('button',{id:'delete-btn',type:'button',class:'danger'},'Hold Delete'),()=>deleteDraft()));}
+ if(remove){remove.remove();actions.append(holdButton(el('button',{id:'delete-btn',type:'button',class:'danger'},'Hold Delete'),()=>deleteDraft()));}
 };
 const bind091=bindEvents;bindEvents=function(){bind091();window.addEventListener('blur',cancelActiveHold);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelActiveHold();});document.addEventListener('pointerup',cancelActiveHold);};

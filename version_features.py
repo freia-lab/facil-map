@@ -4,7 +4,7 @@ import sqlite3
 import uuid
 from server import APIError, now, text_field, validate_object
 
-VERSION = '0.13.3'
+VERSION = '0.14.0'
 STATUSES = {'', 'working', 'warning', 'out-of-order'}
 LEGACY_STATUSES = {'sample', 'unverified', 'verified', 'out-of-service'}
 

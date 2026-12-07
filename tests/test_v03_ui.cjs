@@ -12,7 +12,7 @@ state.objects=[base,upper];`);
  run('renderMap();');assert.equal(env.get('#objects-layer').children.length,1);const group=env.get('#objects-layer').children[0],before=env.created();
  run('setView([30,30,600,450]);');env.flush();assert.equal(env.get('#objects-layer').children[0],group);assert.equal(env.created(),before,'panning reuses object nodes');
  const camera=run('JSON.stringify(state.view)');await run("switchFloor('upper');");assert.equal(run('JSON.stringify(state.view)'),camera);assert.equal(env.get('#objects-layer').children.length,1);assert.equal(run('visibleObjects()[0].id'),'two');
- run("state.searchAll=true;state.query='pressurized air';");assert.equal(run('matchedObjects().length'),2);run('state.searchAll=false;');assert.equal(run('matchedObjects().length'),1);
+ run("state.query='pressurized air';");assert.equal(run('matchedObjects().length'),2,'search spans floors by default');run('state.searchAll=false;');assert.equal(run('matchedObjects().length'),1);
  run('setView([-9999,-9999,300,225]);');env.flush();assert.deepEqual(JSON.parse(run('JSON.stringify(state.view.slice(0,2))')),[-40,-40]);
  run('setView([9999,9999,300,225]);');env.flush();assert.deepEqual(JSON.parse(run('JSON.stringify(state.view.slice(0,2))')),[1180,535]);
  run("state.floor='ground';state.explicitEdit=true;state.edit=true;");await run('selectObject(base);');assert.equal(run('state.draft.id'),'one');assert.equal(run('draftIsDirty()'),false);

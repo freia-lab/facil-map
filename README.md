@@ -1,4 +1,4 @@
-# FREIA facility map — v0.13.3
+# FREIA facility map — v0.14.0
 
 A self-hosted intranet app for finding services, marking equipment and areas,
 and maintaining information, photos, and revision history on two aligned floor plans.
@@ -34,6 +34,18 @@ The first start seeds seven illustrative objects on the ground floor. The upper
 floor initially has no objects. Every sample location and technical value is
 invented; the supplied CAD drawing may itself contain outdated facility details.
 
+## Local development preview on Windows
+
+From a PowerShell terminal in the project folder, run `./start-preview.ps1`
+and open [the FREIA preview](http://127.0.0.1:8765/) in your browser. The
+preview starts in demo mode and seeds its own sample database under
+`%TEMP%\freia-codex-preview`. This keeps SQLite on the local drive when the
+source is on a network share.
+
+Refresh the browser after editing files in `static/`. After editing Python or
+startup configuration, stop the server with Ctrl+C, run the launcher again,
+and refresh the browser.
+
 ## Floors, navigation, and searching
 
 Select Ground floor or Upper floor above the map. Both currently use the same
@@ -48,9 +60,10 @@ scroll independently; the page and central map stay within the window.
 
 Search names, descriptions, technical details, keywords, link labels, and layer
 aliases. "Pressurized air", "compressed air", and "tryckluft" match the default
-compressed-air layer. Search defaults to the active floor. **Search all floors**
-includes the other floor; selecting one of its results switches there. Search
-results show the floor name. Layer checkboxes affect both search and the map.
+compressed-air layer. **Search all floors** starts enabled and includes the other
+floor when you enter a query. With no query, the object list shows the displayed
+floor. Selecting a result on another floor switches there. Layer checkboxes
+affect both search and the map.
 
 Layers are shared across floors. **Map layers → Manage** adds/edits layers,
 colours, marker symbols, and search aliases. Removing a populated layer requires
@@ -93,8 +106,9 @@ Drag the shape body to move it or white handles to reshape it. Shapes:
 
 A slot is a capsule with semicircular ends and may have any orientation. Entire
 circles/slots must fit within the plan. Escape cancels drawing. Technical details
-use one `label | value` per line; links use one `label | address` per line. Links
-support HTTP, HTTPS, and root-relative web paths, not local/network-drive paths.
+and links use separate label and value or address fields. To add several at once,
+use **Paste multiple details** or **Paste multiple links** and separate the fields
+with `|` on each line. Links support HTTP, HTTPS, and root-relative web paths.
 
 Every object has a globally unique **External ID** for repeated CSV imports.
 Leaving it blank on creation generates an ID. Prefer readable IDs such as
@@ -218,10 +232,9 @@ an import adds new revisions to the application's own history.
 
 ## Themes
 
-Select Light, Light grey, Solarized light, Midnight, or Black in the upper right.
-Solarized light uses a cream/sepia background with dark text. **Plan: auto/light/dark**
-controls the drawing separately. Auto follows the selected theme; light keeps a
-white plan even with dark surrounding panels.
+Choose **Settings → App theme** to select Light, Light Grey, Grey, Solarized Light,
+Midnight, or Black. **Settings → Plan theme** controls the drawing separately.
+Auto follows the app theme. Light keeps a white plan with dark surrounding panels.
 
 Preferences are remembered in browser local storage, per browser profile and
 site origin. Moving between localhost and the intranet hostname creates separate

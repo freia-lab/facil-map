@@ -153,19 +153,44 @@ function lineAdvanced(d){
   if(!dx.value.trim()||!dy.value.trim()||!geometryValid(g)){toast('Enter a move that keeps the line inside the plan.');return;}
   state.draft.geometry=g;state.placingCopy=false;dx.value=dy.value=0;renderMap();updateDirty();
  }},'Move displayed-floor vertices')));
- const ids=lineFloors(d.geometry,d.floor_id),body=el('tbody');
+ const ids=lineFloors(d.geometry,d.floor_id),vertices=el('div',{class:'route-vertices'});
  d.geometry.points.forEach((p,i)=>{
-  const row=el('tr',{},el('td',{},String(i+1))),editable=routeVertexOnFloor(d,i);
-  p.forEach((v,j)=>row.append(el('td',{},el('input',{type:'number',step:'any',value:displayPoint(p)[j],disabled:!editable,'data-coordinate':i+','+j,'data-route-vertex':i,'aria-label':'Vertex '+(i+1)+' '+(j?'Y':'X'),onfocus:()=>{state.activeVertex=i;renderOverlay();},onchange:e=>{
-   if(!routeVertexOnFloor(state.draft,i)||state.routeAppend)return;
-   const input=e.target,g=clone(state.draft.geometry);g.points[i][j]=Number(input.value)+coordinateOrigin()[j];
-   if(!input.value.trim()||!geometryValid(g)){toast('Enter valid coordinates inside the plan.');input.value=displayPoint(state.draft.geometry.points[i])[j];return;}
-   state.draft.geometry=g;state.placingCopy=false;renderMap();updateDirty();
-  }}))));
-  if(i<ids.length){const select=el('select',{'aria-label':'Segment '+(i+1)+' floor',onchange:e=>changeSegmentFloors(i,i+1,e.target.value)});select.append(...floorList().map(f=>el('option',{value:f.id},f.name)));select.value=ids[i];row.append(el('td',{},select));}else row.append(el('td',{},'End'));
-  body.append(row);
+  const vertex=el('fieldset',{class:'route-vertex'},el('legend',{},'Vertex '+(i+1)));
+  const coordinates=el('div',{class:'route-coordinates'});
+  const editable=routeVertexOnFloor(d,i);
+  displayPoint(p).forEach((value,j)=>{
+   const axis=j?'Y':'X';
+   const input=el('input',{
+    type:'number',step:'any',value,disabled:!editable,
+    'data-coordinate':i+','+j,'data-route-vertex':i,'aria-label':'Vertex '+(i+1)+' '+axis,
+    onfocus:()=>{state.activeVertex=i;renderOverlay();},
+    onchange:()=>{
+     if(!routeVertexOnFloor(state.draft,i)||state.routeAppend)return;
+     const g=clone(state.draft.geometry);
+     g.points[i][j]=Number(input.value)+coordinateOrigin()[j];
+     if(!input.value.trim()||!geometryValid(g)){
+      toast('Enter valid coordinates inside the plan.');
+      input.value=displayPoint(state.draft.geometry.points[i])[j];
+      return;
+     }
+     state.draft.geometry=g;state.placingCopy=false;renderMap();updateDirty();
+    }
+   });
+   coordinates.append(labelField(axis+' (px)',input));
+  });
+  vertex.append(coordinates);
+  if(i<ids.length){
+   const select=el('select',{'aria-label':'Segment '+(i+1)+' floor',onchange:e=>changeSegmentFloors(i,i+1,e.target.value)});
+   select.append(...floorList().map(f=>el('option',{value:f.id},f.name)));
+   select.value=ids[i];
+   vertex.append(labelField('Next floor',select));
+  }else{
+   vertex.append(el('span',{class:'route-end'},'End of line'));
+  }
+  vertices.append(vertex);
  });
- box.append(el('div',{class:'vertices-scroll'},el('table',{},el('thead',{},el('tr',{},...['Vertex','X (px)','Y (px)','Next floor'].map(s=>el('th',{},s)))),body)));return box;
+ box.append(vertices);
+ return box;
 }
 
 const details08=renderDetails;
@@ -205,10 +230,11 @@ updateToolbar=function(){
  $('#cancel-draw-btn').textContent=state.routeAppend?'Cancel section':'Cancel';
  if(state.tool==='line')$('#drawing-help').textContent='Click line vertices. Continue on another floor at the last vertex, or finish the whole line. Escape cancels.';
  if(state.routeAppend){$('#finish-btn').hidden=false;$('#cancel-draw-btn').hidden=false;$('#drawing-help').hidden=false;$('#drawing-help').textContent='Adding a section on '+floorName(state.routeAppend.floor_id)+'. Click vertices, then Finish section. Escape cancels this section.';$('#map').classList.add('drawing');}
+ $('#drawing-actions').hidden=$('#cancel-draw-btn').hidden;
 };
 const bind08=bindEvents;
 bindEvents=function(){
- $('#edit-toolbar').append(el('button',{id:'continue-line-floor',type:'button',hidden:true,onclick:()=>{const other=floorList().find(f=>f.id!==state.floor);if(other)continueDrawingOnFloor(other.id);}},'Continue on another floor'));
+ $('#drawing-actions').prepend(el('button',{id:'continue-line-floor',type:'button',hidden:true,onclick:()=>{const other=floorList().find(f=>f.id!==state.floor);if(other)continueDrawingOnFloor(other.id);}},'Continue on another floor'));
  bind08();
  const cancel=$('#cancel-draw-btn').onclick;$('#cancel-draw-btn').onclick=()=>{if(state.routeAppend)return cancelLineSection();state.drawingFloors=[];cancel();};
  document.addEventListener('keydown',e=>{

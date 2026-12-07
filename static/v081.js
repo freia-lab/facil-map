@@ -21,7 +21,11 @@ function pointAppearance(node,u){
 }
 const geometry081=geometryNode;geometryNode=function(...args){const node=geometry081(...args);if(args[0].type==='point')pointAppearance(node,screenUnit());return node;};
 const scale081=updatePointScale;updatePointScale=function(node,o,u,selected){scale081(node,o,u,selected);if(o.geometry.type==='point'){pointAppearance(node.geometry,u);}};
-function togglePointSymbols(){pointSymbols=!pointSymbols;try{localStorage.setItem('freia-point-symbols',String(pointSymbols));}catch{}$('#symbols-btn').setAttribute('aria-pressed',String(pointSymbols));renderMap();}
+function setPointSymbols(visible){
+ pointSymbols=visible;
+ try{localStorage.setItem('freia-point-symbols',String(pointSymbols));}catch{}
+ renderMap();
+}
 async function openChangelog(){
  const dialog=$('#changelog-dialog'),body=$('#changelog-content');if(!dialog.open)dialog.showModal();body.replaceChildren(el('p',{},'Loading release history…'));
  try{
@@ -30,8 +34,10 @@ async function openChangelog(){
  }catch(e){body.replaceChildren(el('p',{class:'error'},e.message));}
 }
 const bind081=bindEvents;bindEvents=function(){
- bind081();const group=$('#floor-toggle').parentNode;group.classList.add('floor-controls');group.insertBefore($('#setup-btn'),$('#edit-status'));
+ bind081();
  $('#floor-toggle').onclick=toggleFloor;
- $('.toolbar-actions').insertBefore(el('button',{id:'symbols-btn',class:'small-button',type:'button','aria-pressed':String(pointSymbols),title:'Show symbols inside point markers',onclick:togglePointSymbols},'Symbols'),$('#labels-btn'));
+ const symbols=$('#symbols-btn');
+ symbols.checked=pointSymbols;
+ symbols.onchange=()=>setPointSymbols(symbols.checked);
  $('#version-btn').onclick=openChangelog;$('#changelog-close').onclick=()=>$('#changelog-dialog').close();
 };

@@ -13,4 +13,24 @@ function renderDocuments(){const box=$('#draft-documents');if(box&&state.draft)b
 async function uploadDocuments(files,index=null){if(state.busy||!state.draft)return;const list=[...files];if(index===null&&state.draft.documents.length+list.length>20){toast('Use up to 20 documents.');return;}state.busy=true;setEditorBusy(true);try{for(const file of list){if(file.size>20*1024*1024)throw Error('Choose documents up to 20 MB.');const r=await fetch('/api/documents?name='+encodeURIComponent(file.name),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file}),d=await r.json();if(!r.ok)throw Error(d.error);const ref={id:d.id,name:d.name,label:index!==null?state.draft.documents[index].label:''};if(index!==null)state.draft.documents[index]=ref;else state.draft.documents.push(ref);}}catch(e){toast(e.message);}finally{state.busy=false;renderDocuments();setEditorBusy(false);updateDirty();}}
 const editor06=renderEditor;renderEditor=function(){editor06();state.draft.documents ||= [];const box=el('div',{id:'draft-documents'});$('#editor-form').insertBefore(box,$('#draft-photos'));renderDocuments();};
 const details06=renderDetails;renderDetails=function(){details06();const o=selectedObject();if(o&&!state.draft&&o.documents?.length)$('.detail-body').append(attachmentSection(o,false));};
-const bind06=bindEvents;bindEvents=function(){bind06();const controls=el('div',{class:'stroke-controls'});for(const [key,title,current] of [['plan','Plan Lines',planWeight],['object','Object Lines',objectWeight]]){const select=el('select',{'aria-label':title,onchange:()=>{if(key==='plan'){planWeight=select.value;planAppearance();}else{objectWeight=select.value;state.mapNodes.clear();$('#objects-layer').replaceChildren();renderMap();}try{localStorage.setItem('freia-'+key+'-weight',select.value);}catch{}}});select.append(...['thin','default','thick'].map(v=>el('option',{value:v},v[0].toUpperCase()+v.slice(1))));select.value=current;controls.append(el('label',{},title,select));}$('#line-settings').append(controls);};
+function setLineWeight(kind,value){
+ if(kind==='plan'){
+  planWeight=value;
+  planAppearance();
+ }else{
+  objectWeight=value;
+  state.mapNodes.clear();
+  $('#objects-layer').replaceChildren();
+  renderMap();
+ }
+ try{localStorage.setItem('freia-'+kind+'-weight',value);}catch{}
+}
+const bind06=bindEvents;bindEvents=function(){
+ bind06();
+ for(const [kind,current] of [['plan',planWeight],['object',objectWeight]]){
+  for(const input of $$('input[name='+kind+'-weight]')){
+   input.checked=input.value===current;
+   input.onchange=()=>setLineWeight(kind,input.value);
+  }
+ }
+};

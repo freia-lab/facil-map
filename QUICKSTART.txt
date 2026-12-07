@@ -1,4 +1,4 @@
-FREIA FACILITY MAP — VERSION 0.13.3
+FREIA FACILITY MAP — VERSION 0.14.0
 
 1. Extract the ZIP fully.
 2. Requires Python 3.10+. Windows: double-click start-windows.bat.

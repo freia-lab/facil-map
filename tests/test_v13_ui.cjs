@@ -22,6 +22,7 @@ for(let i=1;i<labels.length;i++)assert.ok(labels[i][1]-labels[i-1][1]>=16);
 assert.deepEqual(value('gridLabelPositions(0,3,0,50,0,160,()=>10,4).map(p=>p[0])'),[0,1,2]);
 run('clearDraft();state.selected=a.id;renderDetails()');assert.equal(env.get('#detail-panel').querySelectorAll('.property-group').length,0);assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,0);assert.ok(env.get('#detail-panel').querySelector('.property-actions'));
 run("a.status='warning';renderDetails()");assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,1);
+assert.deepEqual(value("[...$('.property-overview',$('#detail-panel')).children].slice(0,2).map(node=>node.className)"),['operational-status warning','restricted-status']);
 run("a.status='';renderDetails()");assert.equal(env.get('#detail-panel').querySelectorAll('.operational-status').length,0);
 run('const marker=permissionMarker(a,1)');assert.equal(run("marker.querySelector('title').textContent"),'Air one — Unauthorized access not permitted');assert.equal(run("marker.querySelector('circle').getAttribute('fill')"),'white');
 const css=fs.readFileSync(path.join(__dirname,'../static/v12.css'),'utf8');assert.match(css,/stroke-dasharray:0 5/);assert.match(css,/stroke-linecap:round/);
