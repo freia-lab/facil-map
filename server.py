@@ -812,17 +812,29 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    from deployment import load_deployment
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--host',default='127.0.0.1')
-    parser.add_argument('--port',type=int,default=8000)
-    parser.add_argument('--data',type=Path,default=ROOT/'data/freia.sqlite3')
-    parser.add_argument('--auth',choices=['demo','accounts'],default='demo')
-    parser.add_argument('--secure-cookie',action='store_true',help='Enable when serving through an HTTPS reverse proxy.')
+    parser.add_argument('--config',type=Path,help='Use a deployment INI file instead of the default/local files.')
+    parser.add_argument('--show-config',action='store_true',help='Print resolved deployment settings without opening the database or starting the server.')
+    parser.add_argument('--host',help='Override configured bind address (default: 127.0.0.1).')
+    parser.add_argument('--port',type=int,help='Override configured port (default: 8000).')
+    parser.add_argument('--data',type=Path,help='Override configured database path.')
+    parser.add_argument('--auth',choices=['demo','accounts'],help='Override configured authentication mode.')
+    parser.add_argument('--secure-cookie',action=argparse.BooleanOptionalAction,default=None,help='Override secure cookies (enable only when serving through HTTPS).')
     parser.add_argument('--create-user',metavar='USERNAME',help='Create or update a local account, then exit.')
     parser.add_argument('--set-role',metavar='USERNAME',help='Set an existing account role, then exit.')
     parser.add_argument('--role',choices=['admin','editor'],default='editor')
     args = parser.parse_args()
-    store = Store(args.data)
+    try:
+        deployment = load_deployment(args.config, database=args.data, host=args.host,
+                                     port=args.port, auth=args.auth, secure_cookie=args.secure_cookie)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.show_config:
+        print(json.dumps(deployment.summary(),indent=2)); return
+    if not (args.set_role or args.create_user) and deployment.host not in ('127.0.0.1','localhost','::1') and deployment.auth != 'accounts':
+        parser.error('Shared network hosting requires --auth accounts. Create accounts with --create-user first.')
+    store = Store(deployment.database)
     if args.set_role:
         from accounts import account, manage
         row = account(store, args.set_role)
@@ -839,17 +851,17 @@ def main():
         try: store.create_user(args.create_user,password)
         except ValueError as exc: parser.error(str(exc))
         print(f'Account {args.create_user!r} created or updated.'); return
-    if args.host not in ('127.0.0.1','localhost','::1') and args.auth != 'accounts':
-        parser.error('Shared network hosting requires --auth accounts. Create accounts with --create-user first.')
-    if args.auth == 'accounts':
+    if deployment.auth == 'accounts':
         with store.connect() as db:
             if not db.execute('SELECT 1 FROM users WHERE active=1 LIMIT 1').fetchone():
                 parser.error('Create an account with --create-user USERNAME first.')
-    server = AppServer((args.host,args.port),store,args.auth,args.secure_cookie)
-    print(f'FREIA map: http://{args.host}:{args.port}  |  mode: {args.auth}', flush=True)
-    print(f'Database: {args.data.resolve()}',flush=True)
+    server = AppServer((deployment.host,deployment.port),store,deployment.auth,deployment.secure_cookie)
+    print(f'FREIA map: http://{deployment.host}:{server.server_port}  |  mode: {deployment.auth}', flush=True)
+    print(f'Database: {deployment.database}',flush=True)
+    print(f'Photos: {deployment.images}',flush=True)
+    print(f'Automatic backups: {deployment.automatic_backup_dir}',flush=True)
     from rolling_backup import RollingBackup
-    server.backups = RollingBackup(store)
+    server.backups = RollingBackup(store, directory=deployment.automatic_backup_dir)
     server.backups.start()
     try: server.serve_forever()
     except KeyboardInterrupt: pass

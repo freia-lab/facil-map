@@ -20,6 +20,13 @@ Use [QUICKSTART.txt](QUICKSTART.txt) for a first tour and [UPDATING.txt](UPDATIN
 for safe upgrades of Git and ZIP installations. The latter is the authoritative
 upgrade checklist. Do not start a development preview on the live database.
 
+Deployment settings and storage paths are documented in
+[`deployment.ini`](deployment.ini); its defaults retain the current layout.
+Instance-specific overrides belong in the ignored `deployment.local.ini` or an
+explicit `--config` file. `python server.py --show-config` prints the effective
+settings without opening the database. Existing explicit command-line arguments
+override file values.
+
 ### Documentation
 
 - [Deployment and operations](docs/deployment.md): hosting, data layout,

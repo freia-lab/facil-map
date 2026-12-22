@@ -10,7 +10,7 @@ On Windows PowerShell, including when the Git clone is on a network share:
 
 ```powershell
 $preview = Join-Path ([IO.Path]::GetTempPath()) 'freia-codex-preview/freia.sqlite3'
-python -B -u launch.py --host 127.0.0.1 --port 8765 --data $preview
+python -B -u launch.py --host 127.0.0.1 --port 8765 --data $preview --auth demo --no-secure-cookie
 ```
 
 Open http://127.0.0.1:8765/. A local `start-preview.ps1`, if present, invokes
@@ -29,7 +29,8 @@ running the app.
   requirements, deployment definitions, documentation, examples and tests.
 - Do not commit the instance data folder, databases, uploaded photos, backup
   pools, private certificates/keys, local secrets, generated benchmark files,
-  original CAD exports, machine-local preview helpers or Python caches.
+  original CAD exports, machine-local preview helpers, `deployment.local.ini`
+  or Python caches. `deployment.ini` contains shared defaults and examples.
 - Version-numbered files in `static/` are active modules loaded by `index.html`,
   not archival copies. Do not remove them based on their names.
 - New raw or prepared CAD exports belong under ignored `plans/`; reviewed

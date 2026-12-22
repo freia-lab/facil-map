@@ -1,6 +1,7 @@
 # Local development notes and preview launcher
 /DEVELOPMENT_HANDOVER.md
 /start-preview.ps1
+/deployment.local.ini
 
 # Runtime data, uploaded photos, snapshots and generated benchmark data
 /data/

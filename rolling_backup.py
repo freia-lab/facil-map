@@ -31,9 +31,9 @@ def snapshot_manifest(db):
 
 
 class RollingBackup:
-    def __init__(self, store):
+    def __init__(self, store, *, directory=None):
         self.store = store
-        self.directory = store.path.resolve().parent / 'Backup'
+        self.directory = Path(directory).resolve() if directory is not None else store.path.resolve().parent / 'Backup'
         self.stop_event = threading.Event()
         self.thread = None
         self.lock = threading.Lock()

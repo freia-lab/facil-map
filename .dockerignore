@@ -3,6 +3,7 @@
 .gitignore
 DEVELOPMENT_HANDOVER.md
 start-preview.ps1
+deployment.local.ini
 tests
 examples
 docs

@@ -5,6 +5,10 @@ Updating code must not replace the live database, photos or server configuration
 Use your existing Python environment, authentication mode, host, port,
 --data path, and HTTPS/service configuration. Never start a second app instance
 against the same live database during an upgrade.
+The default deployment.ini matches the previous defaults; existing command-line
+options take precedence. Keep any deployment.local.ini or explicit --config
+file. See docs/deployment.md and use --show-config with your normal startup
+arguments to check resolved locations without starting the app.
 
 BEFORE UPDATING
 1. Let users save or cancel open drafts. Confirm the location of the actual live
