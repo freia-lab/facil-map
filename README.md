@@ -5,52 +5,37 @@ and maintaining information, photos, and revision history on two aligned floor p
 
 ## Start or upgrade
 
-Requires **Python 3.10+** and **Pillow 12.3+** for image processing. No Node.js or
-separate database server is needed to run the app. The launcher installs Pillow
-when it is missing or older; that first installation requires package access.
-Normal application operation uses only locally served assets.
+Requires **Python 3.10+** and **Pillow 12.3+**. No Node.js or separate database
+server is needed at runtime. Start from a complete clone or extracted release:
 
-1. Extract the complete ZIP to a writable folder.
-2. Windows: double-click **start-windows.bat**. Linux/macOS: run `./start.sh`.
-3. Open **http://127.0.0.1:8000** in your browser and keep the command window open.
-4. Stop with Ctrl+C. Closing just the browser does not stop the server.
+- Windows: double-click `start-windows.bat`.
+- Linux/macOS: run `./start.sh`.
+- Open http://127.0.0.1:8000. Keep the server running; Ctrl+C stops it.
 
-For manual installation/start:
+The launcher installs Pillow if needed (initial package access is required).
+A fresh database contains seven illustrative ground-floor objects; their
+locations and technical values are invented. The upper floor starts empty.
 
-```sh
-python -m pip install -r requirements.txt
-python server.py
-```
+Use [QUICKSTART.txt](QUICKSTART.txt) for a first tour and [UPDATING.txt](UPDATING.txt)
+for safe upgrades of Git and ZIP installations. The latter is the authoritative
+upgrade checklist. Do not start a development preview on the live database.
 
-Use `python3` on systems where that is the Python command. For another port,
-run `python server.py --port 8001` and open http://127.0.0.1:8001.
+### Documentation
 
-**Upgrading an existing installation:** stop it, back up its complete `data`
-folder, extract the new app into a separate folder, and copy the old `data`
-folder into the new `freia-map` folder. Launch the new app and press Ctrl+F5 in
-the browser. Do not run both versions on the same database. See **UPDATING.txt**.
-
-The first start seeds seven illustrative objects on the ground floor. The upper
-floor initially has no objects. Every sample location and technical value is
-invented; the supplied CAD drawing may itself contain outdated facility details.
-
-## Local development preview on Windows
-
-From a PowerShell terminal in the project folder, run `./start-preview.ps1`
-and open [the FREIA preview](http://127.0.0.1:8765/) in your browser. The
-preview starts in demo mode and seeds its own sample database under
-`%TEMP%\freia-codex-preview`. This keeps SQLite on the local drive when the
-source is on a network share.
-
-Refresh the browser after editing files in `static/`. After editing Python or
-startup configuration, stop the server with Ctrl+C, run the launcher again,
-and refresh the browser.
+- [Deployment and operations](docs/deployment.md): hosting, data layout,
+  accounts, backups and restoration.
+- [Development and verification](docs/development.md): isolated preview,
+  repository rules, tests and performance measurement.
+- [Older migration notes](docs/migration-notes.md): compatibility details for
+  upgrading older databases.
+- [Changelog](CHANGELOG.md): release history, also available in the app.
 
 ## Floors, navigation, and searching
 
-Select Ground floor or Upper floor above the map. Both currently use the same
-SVG, as a placeholder, and have separate object sets. Switching floors keeps the
-same camera position and zoom. Floor selection is remembered in the browser.
+Use the current-floor button above the map to switch between the ground and
+upper floors. They use separate bundled SVGs in a shared coordinate frame.
+Switching floors retains the camera position and zoom. Floor selection is
+remembered in the browser.
 
 Pan by dragging, zoom using the wheel or +/- buttons, and use the fit button to
 show the plan. Keyboard arrows and +/- work when the map has focus. Navigation
@@ -240,93 +225,11 @@ Preferences are remembered in browser local storage, per browser profile and
 site origin. Moving between localhost and the intranet hostname creates separate
 preferences. Private browsing or disabled/cleared storage may reset them.
 
-## Backups, image retention, and restoration
+## Backups and shared hosting
 
-Create a snapshot while the app is running:
-
-```sh
-python scripts/backup.py
-```
-
-This writes a timestamped SQLite snapshot and a `.sqlite3.manifest.json` alongside
-it. The manifest identifies referenced images from both current records and
-history. Newly needed processed JPEGs are copied to **backups/images/**. Repeated
-backups reuse unchanged hash-named files; thumbnails are not copied.
-
-Custom locations:
-
-```sh
-python scripts/backup.py --data /path/to/freia.sqlite3 --output /backup/snapshot.sqlite3 --image-store /backup/images
-```
-
-**Keep the database, manifest, and referenced image pool together.** A database
-snapshot alone cannot recover photos whose files are missing. Do not remove an
-image while a retained snapshot or retained history refers to it. This version
-keeps history/images and has no automatic retention pruning.
-
-Restore after stopping the server:
-
-```sh
-python scripts/restore.py /backup/snapshot.sqlite3 --data /path/to/freia.sqlite3
-```
-
-The script verifies database/image hashes and SQLite integrity before replacing
-the target, restores required JPEGs, and backs up an existing target database.
-It regenerates thumbnails on later requests. Snapshots from before photo support
-can be restored without an image manifest if they have no photo references.
-Users sign in again after server restart.
-
-For containers:
-
-```sh
-docker compose exec map python scripts/backup.py --data /data/freia.sqlite3 --output /data/backups/snapshot.sqlite3 --image-store /data/backups/images
-```
-
-Choose a new snapshot filename each time. Arrange protected off-server copies
-using IT's normal backup tooling; a backup inside the same Docker volume does
-not protect against volume loss.
-
-## Shared intranet hosting
-
-All signed-in accounts can edit. Viewer access does not require app login;
-restrict the service to the intended intranet audience or an access-controlled
-reverse proxy. The default local demo binds only to your computer, and its names
-label edits but do not verify identity.
-
-Create accounts and run in shared mode:
-
-```sh
-python server.py --create-user piotr
-python server.py --set-role piotr --role admin
-python server.py --host 0.0.0.0 --auth accounts
-```
-
-Account creation prompts for a password of at least ten characters. Repeating
-it resets that password, reactivates the account and invalidates existing sessions,
-while preserving the account role. Account names are case-sensitive at sign-in; new
-accounts cannot reuse an existing name with different capitalization. The app stores
-salted PBKDF2 hashes and attributes changes to accounts. Shared-interface binding
-is refused in demo mode. Organisational SSO is not integrated.
-
-IT should configure internal DNS/firewall rules, HTTPS and process supervision.
-Use `--secure-cookie` when accessed through an HTTPS reverse proxy, with the
-original Host header preserved. Forward the entire site, including `/api/`,
-`/assets/`, and `/media/`; use a dedicated hostname rather than a URL subdirectory.
-The standard-library threaded server is intended for a small intranet pilot;
-review the serving setup before wider production use. SQLite belongs on local
-persistent disk, not a network-share database file.
-
-Docker:
-
-```sh
-docker compose build
-docker compose run --rm map python server.py --data /data/freia.sqlite3 --create-user piotr
-docker compose up -d
-```
-
-The `map-data` volume contains the database AND photo files. Building needs access
-to the Python image and Pillow package; normal running needs no public internet.
-Do not remove that volume unless intentionally erasing records and photos.
+See [Deployment and operations](docs/deployment.md) for the current hosting,
+backup and restore procedures. CSV/JSON exports are not full backups, because
+exported records do not include the original attachment files and accounts.
 
 ## Replacing the drawings
 
@@ -337,74 +240,9 @@ The drawing image extents and the fixed shared object coordinate frame are
 separate; replacing a drawing does not reposition stored objects. Verify
 alignment and metric calibration before the pilot.
 
-## Performance measurement
-
-Map object elements are cached and retained during navigation. Pan-only frames
-do not recreate them; zoom updates screen-sized markers/labels. Pointer updates
-are scheduled once per animation frame. Search uses cached match results, images
-load only in detail views, and unchanged polling avoids retransmitting objects.
-
-Generate a separate test database; existing files are never overwritten:
-
-```sh
-python scripts/benchmark_data.py --count 100 --output performance/100.sqlite3
-python scripts/benchmark_data.py --count 300 --output performance/300.sqlite3
-python scripts/benchmark_data.py --count 1000 --output performance/1000.sqlite3
-```
-
-Stop the normal app, then test one at a time:
-
-```sh
-python server.py --data performance/300.sqlite3
-```
-
-Open **http://127.0.0.1:8000/?benchmark=1**, choose **Export data → Measure map
-performance**, and record the result. The test temporarily moves/zooms the camera
-through 120 frames, then restores it. It reports visible/total object counts,
-median and 95th-percentile frame intervals, approximate initial load time, cached
-group count, and browser heap size where supported. These are browser scheduling
-measurements, not isolated drawing durations. Do not run with an open draft.
-
-Datasets mix points, rectangles, 24-vertex polygons, routes, circles, and slots,
-including dense clusters and both floors. Also manually test search/selection,
-geometry dragging, repeated floor switching, labels on/off, and periodic refresh.
-Compare on typical facility workstations, with the same browser, viewport, and
-settings. Measure cold and warm loading separately. The generated database
-contains no real facility data and no photos; photo workflows should be checked
-separately using representative uploads.
-
-Actual browser frame-rate measurements were not available in the build
-environment. A benchmark is included so those measurements can be made locally.
-
-## Verification and scope
-
-Backend checks:
-
-```sh
-python -m unittest discover -s tests -v
-```
-
-Optional controller checks need Node.js (not needed for the app):
-
-```sh
-node --check static/app.js
-node --check static/v03.js
-node tests/test_ui_logic.cjs
-node tests/test_v03_ui.cjs
-```
-
-Tests cover old-schema migration, account preservation, revision conflicts, layer
-reassignment/recovery, floors/IDs, every CSV shape round trip, stale/atomic imports,
-image processing/deduplication, historical photo recovery, incremental backup and
-restore, quiet idle vs visible real timeouts, dirty/reverted fields, selective
-switch prompts, camera bounds, preserved floor view, conflict merging, themes,
-and reused map nodes. Controller tests use a small DOM stub, not a browser engine.
-
-**Visual browser interaction and Docker deployment were not available for full
-end-to-end verification.** Check layout, dialogs, photo display, and drawing in
-your browser before wider use. No cable-database integration, SSO, offline edit
-queue, automatic image/history pruning, PDF/CAD import, snapping, or measurement
-tools are included in this update. Technical details remain flexible per object.
+See [Development and verification](docs/development.md) for tests and
+benchmark instructions. The following sections preserve the detailed feature
+reference, including compatibility notes from earlier releases.
 
 ## Version 0.4: measurement and plan setup
 
@@ -507,19 +345,6 @@ size for each distinct uploaded plan; photo backup behavior is unchanged.
 Canceled uploads may remain as deduplicated assets; no automatic asset pruning
 is performed. JSON exports contain current setup metadata but do not embed SVG
 or photo bytes; use backups for full recovery.
-
-### Linux launch
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python server.py
-```
-
-On Ubuntu/Debian install `python3-venv` if the environment creation command
-requires it. Activate `.venv` in each new terminal before launching. For shared
-hosting, designate the administrator and use `--host 0.0.0.0 --auth accounts`.
 
 ## Version 0.5: point icons
 
@@ -1095,7 +920,7 @@ fields expand their containing groups before receiving browser validation focus.
 
 Photos use a main preview and compact four-column thumbnail grid when viewing.
 Editing uses two columns so captions and photo actions remain usable. Click any photo to open
-its larger version; Previous/Next or left/right arrows navigate the object's
+its larger version; side arrows or left/right keys navigate the object's
 photos, with captions and a counter. Main photo choice, captions and removal are
 available in editing mode. Photos and documents keep the existing privacy rules.
 
@@ -1105,7 +930,7 @@ Back up the complete data folder before upgrading; older releases cannot edit
 newly placed objects outside their former coordinate limits.
 
 
-## v0.13: coordinate origin and automatic recovery snapshots
+## Coordinate origin and object overview
 
 The **Grid anchor / coordinate origin** in administrator Map setup now sets
 (0, 0) for the cursor's displayed pixel/metre coordinates and the object vertex
@@ -1116,38 +941,8 @@ editor converts relative entries back to that frame; Move ΔX/ΔY remain distanc
 Setup previews use the draft origin until Apply or Cancel. Grid cell identities
 remain fixed during pan/zoom; offscreen cells are never renumbered.
 
-Normal server startup now enables automatic backups. Beside the active database,
-**Backup/** contains up to three **freia-auto-YYYY-MM-DD.sqlite3** files: today
-and the previous two calendar dates, using the server's local timezone. Today's
-snapshot is replaced atomically about hourly while the server runs, and a due
-snapshot is made on startup. Offline days do not get placeholder snapshots.
-Photos referenced by current objects OR their history are stored once in the
-shared **Backup/images/** pool. Documents, uploaded plans, accounts and all
-private/shared data are in the database snapshots. Each daily snapshot embeds
-its own photo manifest, so no sidecar files are needed. Leave this automatic
-folder reserved for the app; put manual backups elsewhere.
-
-Creation uses a consistent SQLite copy, with photo creation/deletion blocked
-while required originals are copied. The new database and photos are checked
-before replacing today's snapshot. Expired snapshots and unreferenced pooled
-photos are pruned only after successful publication and validation of retained
-snapshots. A failed backup preserves the previous good snapshots and retries;
-backup errors appear in the server log. Administrators see the last successful
-backup and any error when opening **Settings**. These files are not web-served.
-Keep the app running for hourly refreshes, and keep an IT-managed copy on a
-separate disk/server for recovery from host or disk failure.
-
-To restore, stop the server, then run (adjust paths/date as necessary):
-
-```sh
-python scripts/restore.py data/Backup/freia-auto-2026-11-24.sqlite3 --data data/freia.sqlite3
-```
-
-Keep **Backup/images/** next to the daily snapshot. The existing restore tool
-accepts both these embedded-manifest snapshots and older manual backups with
-sidecar manifests. Restoration replaces the database and restores required
-photos; it also preserves a before-restore backup of an existing target.
-Historical backup contents are not rewritten when an account is removed.
+See [Deployment and operations](docs/deployment.md) for automatic backups,
+retention, incomplete snapshots and restoring originals.
 
 Viewing object properties now omits position/geometry, record metadata and
 normal/unset operational status. These remain available in the editor. Access
@@ -1158,64 +953,10 @@ Search all floors adds inactive-floor objects to either the map or the list.
 Their outlines are dotted; multi-floor route segment conventions are unchanged.
 
 
-## Missing originals after copying a database (v0.13.1)
-
-To move an instance, copy its complete data folder while the server is stopped,
-including the images folder next to the database. Copying only the SQLite file
-preserves photo references but not their external JPEG originals. Documents and
-uploaded plans are already stored in the database. Missing originals can also
-be referenced solely by older object revisions; removing a current photo does
-not remove its historical reference.
-
-Automatic backups now preserve the database and every available photo even in
-this situation. If a verified original is already in Backup/images, it is reused.
-Otherwise, the daily database is saved as **freia-incomplete-YYYY-MM-DD.sqlite3**
-with the missing originals explicitly listed in its embedded manifest. All object
-and history references remain unchanged; no photos or links are silently removed.
-Real copy, corruption and disk errors remain errors, rather than being skipped.
-
-Administrator Settings distinguishes **Latest database snapshot** from **Last
-complete backup**, shows the missing-photo count, and explains recovery. Expected
-missing originals produce one concise server warning when the affected set
-changes, rather than repeated minute-by-minute tracebacks. Incomplete snapshots
-continue to refresh hourly, including across restarts.
-
-An incomplete snapshot never replaces a complete snapshot. Complete snapshots
-and their required pooled photos are protected from age-based deletion while
-the issue persists. Up to three calendar days of incomplete snapshots are kept
-separately, so the total can temporarily exceed three database files. After a
-complete backup succeeds, normal three-calendar-day retention resumes and the
-same-day incomplete snapshot is removed. Files needed by any retained snapshot
-remain protected. If pooled copies make a backup complete despite absent live
-originals, Settings still warns that the live images folder needs repair.
-
-Best recovery: copy the original **images/** folder from the source instance next
-to the copied database (merge it, preserving existing files). No renaming or
-re-upload is needed: originals use content-hash filenames. The next hourly backup
-will check the files and clear the warning once the problem is resolved.
-
-Manual **scripts/backup.py** remains strict by default. To deliberately capture
-an incomplete instance, add **--allow-missing-photos**; its JSON result and sidecar
-manifest explicitly state whether it is complete. Incomplete automatic or manual
-snapshots also require explicit opt-in for restoration:
-
-```sh
-python scripts/restore.py data/Backup/freia-incomplete-2026-11-25.sqlite3 --data data/freia.sqlite3 --allow-missing-photos
-```
-
-Stop the server before restoration. The flag only accepts originals documented
-as unavailable at backup time; it never bypasses unexpected missing/corrupt pooled
-photos, SQLite integrity failures or manual snapshot checksum failures. Available
-originals are restored and all missing-original references are retained, so the
-originals can still be supplied later. The result reports missing photos. Before
-replacement, an existing target database is backed up even if its own originals
-are missing, and that preservation snapshot is explicitly marked incomplete.
-
-
 ## Interface polish (v0.13.2)
 
-Access-restriction markers use a filled white hand on a black background, with
-clear space around the hand. Viewing photos now uses four borderless thumbnails
+Access-restriction markers use the general prohibition symbol, now shown in a
+compact expandable badge capsule. Viewing photos uses four borderless thumbnails
 per row; editing retains two columns for caption and action controls. Hover for
 the full caption, or open the gallery to view the photo and caption together.
 
@@ -1250,7 +991,7 @@ keep their existing behaviour. No internal scrolling is needed for normal photo
 or caption sizes. Other scrolling dialogs retain fixed headers, now with less
 vertical padding and no excess title margins.
 
-The access restriction uses the P001 general prohibition motif: a red ring and
-upper-left-to-lower-right bar on white. The existing Unauthorized access not
-permitted tooltip and property text provide its specific meaning. The Boolean
-permission_required field, badge toggle and private padlocks are unchanged.
+Access restriction uses the general prohibition motif. In v0.14, privacy, access
+restriction and operational status share a compact badge capsule that expands on
+hover or selection. The existing Unauthorized access not permitted text and
+Boolean `permission_required` field retain their meaning.

@@ -39,10 +39,12 @@ def prepare(source):
             style = p.get('style')
         pending.append('M0,0 ' + d)
     flush()
-    target = ROOT / 'static/assets/plan.svg'
-    ET.ElementTree(out).write(target, encoding='utf-8', xml_declaration=True)
     original = ROOT / 'plans/original.svg'
     original.parent.mkdir(exist_ok=True)
+    # Keep prepared CAD exports outside the web root; current floor assets are
+    # explicitly configured in floors.json or uploaded through Map setup.
+    target = ROOT / 'plans/prepared.svg'
+    ET.ElementTree(out).write(target, encoding='utf-8', xml_declaration=True)
     shutil.copyfile(source, original)
     meta = {'source': source.name, 'viewBox': root.get('viewBox'),
             'width': float(root.get('width')), 'height': float(root.get('height')),

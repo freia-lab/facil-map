@@ -1,2 +1,54 @@
-DEVELOPMENT_HANDOVER.md
-start-preview.ps1
+# Local development notes and preview launcher
+/DEVELOPMENT_HANDOVER.md
+/start-preview.ps1
+
+# Runtime data, uploaded photos, snapshots and generated benchmark data
+/data/
+/[Bb]ackup/
+/[Bb]ackups/
+/images/
+/performance/
+*.sqlite
+*.sqlite-*
+*.sqlite.manifest.json
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.manifest.json
+*.db
+*.db-*
+*.db.manifest.json
+
+# Local CAD sources, obsolete generated plan and QA output
+/plans/
+/qa/
+/VALIDATION-*.txt
+/static/assets/plan.svg
+/static/assets/plan.svg.gz
+*.zip
+*.log
+
+# Python and development tools
+__pycache__/
+*.py[cod]
+/.venv/
+/venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local secrets and TLS material (keep non-secret example configuration)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.crt
+*.cer
